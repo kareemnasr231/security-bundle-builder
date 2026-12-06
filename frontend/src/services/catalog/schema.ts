@@ -14,11 +14,6 @@ const imageSchema = z.strictObject({
   src: nonEmpty,
   /** Empty string marks a purely decorative image. */
   alt: z.string(),
-  /**
-   * Presentation metadata: visual scale of the photo in the full-width card layout
-   * (full-width design), compensating for the different padding of each exported asset.
-   */
-  fullWidthScale: z.number().min(0.5).max(2).optional(),
 });
 
 const variantSchema = z.strictObject({
