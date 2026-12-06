@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { bundledCatalog } from '@/test/catalog';
 import type { BundleActions } from '../actions';
+import { BundleStoreProvider } from '../state/BundleStoreProvider';
 import { BundleBuilderPage } from './BundleBuilderPage';
 
 function renderPage() {
@@ -14,11 +15,12 @@ function renderPage() {
     saveForLater: vi.fn(),
   };
   render(
-    <BundleBuilderPage
+    <BundleStoreProvider
       catalog={bundledCatalog}
-      configuration={bundledCatalog.defaultConfiguration}
-      actions={actions}
-    />,
+      initialConfiguration={bundledCatalog.defaultConfiguration}
+    >
+      <BundleBuilderPage catalog={bundledCatalog} actions={actions} />
+    </BundleStoreProvider>,
   );
   return { actions, user: userEvent.setup() };
 }

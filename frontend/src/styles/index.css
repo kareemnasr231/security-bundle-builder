@@ -7,6 +7,12 @@
  */
 @custom-variant desk (@media (width >= 64rem));
 
+/*
+ * Sticky desktop review: needs enough height for the fixed header and summary plus a usable
+ * product list (640px). Shorter desktop viewports keep the review in the normal page flow.
+ */
+@custom-variant desk-sticky (@media (width >= 64rem) and (height >= 40rem));
+
 @layer base {
   :root {
     /* Fixed mobile/tablet checkout bar: content height, plus the bottom safe area. */

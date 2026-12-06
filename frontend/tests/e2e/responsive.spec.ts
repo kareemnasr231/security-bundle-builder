@@ -205,63 +205,123 @@ test.describe('responsive layout', () => {
     expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
   });
 
-  for (const width of [1024, 1440, 1920]) {
-    test(`${String(width)}px: the review stays in view while the builder scrolls`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/');
-      // Scroll the page to the end of the builder.
-      await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
-      });
-      const review = page.getByRole('region', { name: 'Your security system' });
-      const box = await review.boundingBox();
-      if (!box) throw new Error('review not rendered');
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.y).toBeLessThan(900);
-      await expect(review.getByRole('button', { name: 'Checkout' })).toBeInViewport();
+  /** Every camera variant, sensor and accessory: a review list taller than any viewport. */
+  const LONG_CONFIGURATION = {
+    version: 1,
+    items: {
+      'wyze-cam-v4:white': 1,
+      'wyze-cam-v4:grey': 1,
+      'wyze-cam-v4:black': 1,
+      'wyze-cam-pan-v3:white': 2,
+      'wyze-cam-pan-v3:black': 1,
+      'wyze-cam-floodlight-v2:white': 1,
+      'wyze-cam-floodlight-v2:black': 1,
+      'wyze-duo-cam-doorbell': 1,
+      'wyze-battery-cam-pro:white': 1,
+      'wyze-battery-cam-pro:black': 1,
+      'wyze-sense-motion-sensor': 2,
+      'wyze-sense-hub': 1,
+      'wyze-microsd-256gb': 2,
+      'cam-unlimited': 1,
+    },
+    activeVariant: {},
+  };
+
+  async function openReview(
+    page: Page,
+    viewport: { width: number; height: number },
+    long: boolean,
+  ) {
+    await page.setViewportSize(viewport);
+    if (long) {
+      await page.addInitScript((value) => {
+        localStorage.setItem('bundle-builder:configuration', JSON.stringify(value));
+      }, LONG_CONFIGURATION);
+    }
+    await page.goto('/');
+    // Scroll the page to the end of the builder.
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
     });
+    const review = page.getByRole('region', { name: 'Your security system' });
+    // The list of lines is the element after the panel header.
+    const list = review.locator('header + div');
+    return { review, list };
   }
 
-  test('a review taller than the viewport scrolls within itself and every control is reachable', async ({
+  for (const viewport of [
+    { width: 1024, height: 768 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    for (const long of [false, true]) {
+      const size = `${String(viewport.width)}x${String(viewport.height)}`;
+      test(`${size}, ${long ? 'long' : 'default'} review: header, total and actions stay in view; only the list scrolls`, async ({
+        page,
+      }) => {
+        const { review, list } = await openReview(page, viewport, long);
+        expect(await review.evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+        await expect(review.getByRole('heading', { name: 'Your security system' })).toBeInViewport({
+          ratio: 1,
+        });
+        await expect(review.locator('p', { hasText: 'Total due today' })).toBeInViewport({
+          ratio: 1,
+        });
+        await expect(review.getByRole('button', { name: 'Checkout' })).toBeInViewport({ ratio: 1 });
+        await expect(
+          review.getByRole('button', { name: 'Save my system for later' }),
+        ).toBeInViewport({
+          ratio: 1,
+        });
+
+        const metrics = await list.evaluate((el) => ({
+          scrolls: el.scrollHeight > el.clientHeight + 1,
+          overflowY: getComputedStyle(el).overflowY,
+        }));
+        expect(metrics.overflowY).toBe('auto');
+        if (long) expect(metrics.scrolls).toBe(true);
+
+        // Keyboard focus on the last line's stepper scrolls it into view inside the list.
+        const last = list.getByRole('group').last();
+        await last.getByRole('button', { name: /^Decrease/ }).focus();
+        await expect(last).toBeInViewport({ ratio: 1 });
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  test('a desktop viewport too short for the sticky panel falls back to a normal, scrolling panel', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 600 });
-    await page.goto('/');
-    // Build a long configuration: add every camera variant and every sensor and accessory.
-    for (const step of [1, 3, 4]) {
-      if (step > 1) {
-        await page.getByRole('button', { name: new RegExp(`^Step ${String(step)} of 4`) }).click();
-      }
-      const panel = page.getByRole('region', { name: new RegExp(`^Step ${String(step)} of 4`) });
-      for (const card of await panel.getByRole('article').all()) {
-        const radios = card.getByRole('radio');
-        const count = await radios.count();
-        for (let i = 0; i < Math.max(count, 1); i++) {
-          if (count > 0) await radios.nth(i).click();
-          const plus = card.getByRole('button', { name: /^Increase/ });
-          if ((await plus.getAttribute('aria-disabled')) !== 'true') await plus.click();
-        }
-      }
-    }
-    const scroller = page.getByRole('region', { name: 'Your security system' }).locator('..');
-    const metrics = await scroller.evaluate((el) => ({
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-      overflowY: getComputedStyle(el).overflowY,
-      bottom: el.getBoundingClientRect().bottom,
-    }));
-    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
-    expect(metrics.overflowY).toBe('auto');
-    expect(metrics.bottom).toBeLessThanOrEqual(600);
+    const { review, list } = await openReview(page, { width: 1280, height: 600 }, true);
+    expect(await review.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+    expect(
+      await list.evaluate((el) => ({
+        overflowY: getComputedStyle(el).overflowY,
+        clipped: el.scrollHeight > el.clientHeight + 1,
+      })),
+    ).toEqual({ overflowY: 'visible', clipped: false });
 
-    // Keyboard focus brings the last controls into view inside the panel.
-    const save = page.getByRole('button', { name: 'Save my system for later' });
+    // Every control is reachable by scrolling the page.
+    const save = review.getByRole('button', { name: 'Save my system for later' });
     await save.focus();
-    await expect(save).toBeInViewport();
+    await expect(save).toBeInViewport({ ratio: 1 });
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
+
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    test(`${String(width)}px: every review stepper, the plan's included, lines up on the right`, async ({
+      page,
+    }) => {
+      const { review } = await openReview(page, { width, height: 900 }, true);
+      const rights = await review
+        .getByRole('group', { name: /^Quantity of/ })
+        .evaluateAll((groups) => groups.map((g) => Math.round(g.getBoundingClientRect().right)));
+      expect(rights.length).toBeGreaterThan(10);
+      expect(new Set(rights).size).toBe(1);
+    });
+  }
 
   for (const width of [320, 390, 768, 1023]) {
     test(`${String(width)}px: the fixed checkout bar never hides content or focused controls`, async ({

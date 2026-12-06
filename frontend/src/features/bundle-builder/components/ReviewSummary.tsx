@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/Button';
 import { cx } from '@/lib/cx';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { formatCents } from '../model/format';
-import type { PriceSummary } from '../model/pricing';
+import type { Totals } from '../state/selectors';
 
 /** Outcome of the last explicit "Save my system for later", shown briefly after saving. */
 export type SaveStatus = 'idle' | 'saved' | 'error';
@@ -16,7 +16,7 @@ const SAVE_MESSAGES: Record<SaveStatus, string> = {
 export const UNSAVED_CHANGES_MESSAGE = 'You have unsaved changes.';
 
 export interface ReviewSummaryProps {
-  summary: PriceSummary;
+  summary: Totals;
   saveStatus: SaveStatus;
   /** True when the configuration differs from the last successfully saved one. */
   hasUnsavedChanges: boolean;

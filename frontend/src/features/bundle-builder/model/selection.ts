@@ -41,11 +41,6 @@ export function activeVariantOf(
   return product.variants.find((v) => v.id === activeId) ?? product.variants[0];
 }
 
-/** Line key targeted by a product card: the product, or its active variant. */
-export function cardLineKey(product: Product, configuration: BundleConfiguration): LineKey {
-  return toLineKey(product.id, activeVariantOf(product, configuration)?.id);
-}
-
 export function quantityOf(configuration: BundleConfiguration, key: LineKey): number {
   return configuration.items[key] ?? 0;
 }
@@ -73,32 +68,63 @@ export interface ReviewLineModel extends ResolvedLine {
   quantity: number;
 }
 
-export interface ReviewGroupModel {
+export interface ReviewGroupModel<Line extends ResolvedLine = ReviewLineModel> {
   category: Category;
-  lines: ReviewLineModel[];
+  lines: Line[];
 }
 
 /**
- * Selected lines grouped by category in review order. Within a group, lines follow
- * catalog product order, then variant order. Unknown keys are ignored.
+ * Every possible line grouped by category in review order. Within a group, lines follow
+ * catalog product order, then variant order.
  */
+function allLinesByCategory(catalog: Catalog): ReviewGroupModel<ResolvedLine>[] {
+  const categories = [...catalog.categories].sort((a, b) => a.reviewOrder - b.reviewOrder);
+  return categories.map((category) => ({
+    category,
+    lines: catalog.products
+      .filter((product) => product.categoryId === category.id)
+      .flatMap((product) =>
+        (product.variants ?? [undefined]).map((variant) => ({
+          key: toLineKey(product.id, variant?.id),
+          product,
+          variant,
+        })),
+      ),
+  }));
+}
+
+/** Selected lines with their quantities, grouped in review order. Unknown keys are ignored. */
 export function buildReviewGroups(
   catalog: Catalog,
   configuration: BundleConfiguration,
 ): ReviewGroupModel[] {
-  const categories = [...catalog.categories].sort((a, b) => a.reviewOrder - b.reviewOrder);
-  return categories
-    .map((category) => ({
+  return allLinesByCategory(catalog)
+    .map(({ category, lines }) => ({
       category,
-      lines: catalog.products
-        .filter((product) => product.categoryId === category.id)
-        .flatMap((product) =>
-          (product.variants ?? [undefined]).map((variant) => {
-            const key = toLineKey(product.id, variant?.id);
-            return { key, product, variant, quantity: quantityOf(configuration, key) };
-          }),
-        )
+      lines: lines
+        .map((line) => ({ ...line, quantity: quantityOf(configuration, line.key) }))
         .filter((line) => line.quantity > 0),
+    }))
+    .filter((group) => group.lines.length > 0);
+}
+
+/** Keys of the selected lines in review order: a stable, primitive store selection. */
+export function selectedLineKeys(catalog: Catalog, configuration: BundleConfiguration): LineKey[] {
+  return buildReviewGroups(catalog, configuration).flatMap((group) =>
+    group.lines.map((line) => line.key),
+  );
+}
+
+/** The given lines grouped in review order, without quantities (each line reads its own). */
+export function groupLines(
+  catalog: Catalog,
+  keys: readonly LineKey[],
+): ReviewGroupModel<ResolvedLine>[] {
+  const selected = new Set(keys);
+  return allLinesByCategory(catalog)
+    .map(({ category, lines }) => ({
+      category,
+      lines: lines.filter((line) => selected.has(line.key)),
     }))
     .filter((group) => group.lines.length > 0);
 }

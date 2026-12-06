@@ -1,20 +1,21 @@
 import { Button } from '@/components/ui/Button';
+import type { Catalog } from '@/services/catalog/schema';
 import { formatCents } from '../model/format';
-import type { PriceSummary } from '../model/pricing';
+import { useTotals } from '../state/selectors';
 
 export interface CheckoutBarProps {
-  summary: PriceSummary;
+  catalog: Catalog;
   onCheckout: () => void;
 }
 
 /**
  * Fixed bottom bar below the desktop breakpoint: the live total and a Checkout button that
- * opens the same checkout dialog as the review panel. It shows figures already computed for
- * the review panel, so totals cannot disagree. The total is not a live region: the quantity
- * steppers already announce changes.
+ * opens the same checkout dialog as the review panel. Its figures come from the same pricing
+ * selector as the review summary, so the totals cannot disagree. The total is not a live
+ * region: the quantity steppers already announce changes.
  */
-export function CheckoutBar({ summary, onCheckout }: CheckoutBarProps) {
-  const { totalCents, compareAtTotalCents } = summary;
+export function CheckoutBar({ catalog, onCheckout }: CheckoutBarProps) {
+  const { totalCents, compareAtTotalCents } = useTotals(catalog);
 
   return (
     <aside

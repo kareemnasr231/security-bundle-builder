@@ -1,15 +1,15 @@
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import type { BundleConfiguration, Catalog } from '@/services/catalog/schema';
+import type { Catalog } from '@/services/catalog/schema';
 import { formatCents, formatLinePrice, formatPrice } from '../model/format';
 import { lineTotals, summarizePricing } from '../model/pricing';
 import { buildReviewGroups } from '../model/selection';
+import { useBundleStore } from '../state/useBundleStore';
 
 export interface CheckoutDialogProps {
   open: boolean;
   onClose: () => void;
   catalog: Catalog;
-  configuration: BundleConfiguration;
 }
 
 const TITLE_ID = 'checkout-title';
@@ -19,78 +19,84 @@ const TITLE_ID = 'checkout-title';
  * contained, Esc closes it and focus returns to the Checkout button that opened it.
  * No payment is taken and no order is placed.
  */
-export function CheckoutDialog({ open, onClose, catalog, configuration }: CheckoutDialogProps) {
-  const lines = open ? buildReviewGroups(catalog, configuration).flatMap((g) => g.lines) : [];
+export function CheckoutDialog({ open, onClose, catalog }: CheckoutDialogProps) {
+  return (
+    <Dialog open={open} onClose={onClose} labelledBy={TITLE_ID}>
+      <CheckoutSummary catalog={catalog} onClose={onClose} />
+    </Dialog>
+  );
+}
+
+/** Dialog body; mounted (and subscribed to the configuration) only while the dialog is open. */
+function CheckoutSummary({ catalog, onClose }: Pick<CheckoutDialogProps, 'catalog' | 'onClose'>) {
+  const configuration = useBundleStore((state) => state.configuration);
+  const lines = buildReviewGroups(catalog, configuration).flatMap((g) => g.lines);
   const summary = summarizePricing(catalog, configuration);
   const recurringLines = lines.filter((line) => line.product.pricing.type === 'recurring');
 
   return (
-    <Dialog open={open} onClose={onClose} labelledBy={TITLE_ID}>
-      <div className="flex flex-col gap-16">
-        <h2 id={TITLE_ID} className="text-22 leading-none font-semibold text-heading">
-          {lines.length > 0 ? 'Your order summary' : 'Your system is empty'}
-        </h2>
+    <div className="flex flex-col gap-16">
+      <h2 id={TITLE_ID} className="text-22 leading-none font-semibold text-heading">
+        {lines.length > 0 ? 'Your order summary' : 'Your system is empty'}
+      </h2>
 
-        {lines.length === 0 ? (
-          <p className="text-14 leading-[1.3] text-body">
-            Add at least one product to your security system before checking out.
-          </p>
-        ) : (
-          <>
-            <ul className="flex flex-col gap-8 border-t border-divider pt-12 text-14 leading-[1.3]">
-              {lines.map(({ key, product, variant, quantity }) => {
-                const interval =
-                  product.pricing.type === 'recurring' ? product.pricing.interval : undefined;
-                const lineCents = lineTotals(product.pricing, quantity).totalCents;
-                return (
-                  <li key={key} className="flex items-baseline justify-between gap-16">
-                    <span>
-                      {product.name}
-                      {variant && <span className="text-muted"> · {variant.label}</span>}
-                      {quantity > 1 && <span className="text-muted"> × {quantity}</span>}
-                    </span>
-                    <span className="whitespace-nowrap">
-                      {formatLinePrice(lineCents, interval)}
-                    </span>
-                  </li>
-                );
-              })}
-              <li className="flex items-baseline justify-between gap-16">
-                <span>{catalog.shipping.label}</span>
-                <span>{formatLinePrice(summary.shippingCents)}</span>
-              </li>
-            </ul>
+      {lines.length === 0 ? (
+        <p className="text-14 leading-[1.3] text-body">
+          Add at least one product to your security system before checking out.
+        </p>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-8 border-t border-divider pt-12 text-14 leading-[1.3]">
+            {lines.map(({ key, product, variant, quantity }) => {
+              const interval =
+                product.pricing.type === 'recurring' ? product.pricing.interval : undefined;
+              const lineCents = lineTotals(product.pricing, quantity).totalCents;
+              return (
+                <li key={key} className="flex items-baseline justify-between gap-16">
+                  <span>
+                    {product.name}
+                    {variant && <span className="text-muted"> · {variant.label}</span>}
+                    {quantity > 1 && <span className="text-muted"> × {quantity}</span>}
+                  </span>
+                  <span className="whitespace-nowrap">{formatLinePrice(lineCents, interval)}</span>
+                </li>
+              );
+            })}
+            <li className="flex items-baseline justify-between gap-16">
+              <span>{catalog.shipping.label}</span>
+              <span>{formatLinePrice(summary.shippingCents)}</span>
+            </li>
+          </ul>
 
-            <div className="flex flex-col gap-4 border-t border-divider pt-12">
-              <p className="flex items-baseline justify-between gap-16 text-18 font-bold">
-                <span>Total due today</span>
-                <span className="text-brand">{formatCents(summary.totalCents)}</span>
-              </p>
-              {recurringLines.map(({ key, product }) =>
-                product.pricing.type === 'recurring' ? (
-                  <p key={key} className="text-12 leading-[1.3] text-body">
-                    Includes the first {product.pricing.interval} of {product.name}, then{' '}
-                    {formatPrice(product.pricing.priceCents, product.pricing.interval)}.
-                  </p>
-                ) : null,
-              )}
-              {summary.savingsCents > 0 && (
-                <p className="text-12 leading-[1.3] font-semibold text-success-text">
-                  You&rsquo;re saving {formatCents(summary.savingsCents)}.
-                </p>
-              )}
-            </div>
-
-            <p className="text-12 leading-[1.3] text-muted">
-              This prototype doesn&rsquo;t take payment or place an order.
+          <div className="flex flex-col gap-4 border-t border-divider pt-12">
+            <p className="flex items-baseline justify-between gap-16 text-18 font-bold">
+              <span>Total due today</span>
+              <span className="text-brand">{formatCents(summary.totalCents)}</span>
             </p>
-          </>
-        )}
+            {recurringLines.map(({ key, product }) =>
+              product.pricing.type === 'recurring' ? (
+                <p key={key} className="text-12 leading-[1.3] text-body">
+                  Includes the first {product.pricing.interval} of {product.name}, then{' '}
+                  {formatPrice(product.pricing.priceCents, product.pricing.interval)}.
+                </p>
+              ) : null,
+            )}
+            {summary.savingsCents > 0 && (
+              <p className="text-12 leading-[1.3] font-semibold text-success-text">
+                You&rsquo;re saving {formatCents(summary.savingsCents)}.
+              </p>
+            )}
+          </div>
 
-        <Button variant="primary" onClick={onClose}>
-          Back to my system
-        </Button>
-      </div>
-    </Dialog>
+          <p className="text-12 leading-[1.3] text-muted">
+            This prototype doesn&rsquo;t take payment or place an order.
+          </p>
+        </>
+      )}
+
+      <Button variant="primary" onClick={onClose}>
+        Back to my system
+      </Button>
+    </div>
   );
 }
