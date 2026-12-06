@@ -114,6 +114,47 @@ test.describe('accessibility in interactive states', () => {
     await expect(page.getByRole('heading', { name: 'Your security system' })).toBeFocused();
   });
 
+  test('each quantity change is announced once, by pointer or keyboard, and never on load', async ({
+    page,
+  }) => {
+    // Record every message inserted into the page's live region.
+    await page.addInitScript(() => {
+      const messages: string[] = [];
+      Object.assign(window, { announcements: messages });
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            const region = (node.parentElement ?? node) as HTMLElement;
+            if (region.closest('[data-testid="live-announcer"]') && node.textContent) {
+              messages.push(node.textContent);
+            }
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const announcements = () =>
+      page.evaluate(() => (window as unknown as { announcements: string[] }).announcements);
+
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await announcements()).toEqual([]);
+
+    // Pointer, on a product card: the card and review steppers both update; one message.
+    await page
+      .getByRole('region', { name: /^Step 1 of 4/ })
+      .getByRole('button', { name: 'Increase quantity of Wyze Cam Pan v3, White' })
+      .click();
+    await expect.poll(announcements).toEqual(['Wyze Cam Pan v3, White quantity 3']);
+
+    // Keyboard, on a review line, removing it.
+    const review = page.getByRole('region', { name: 'Your security system' });
+    await review.getByRole('button', { name: 'Decrease quantity of Wyze Cam v4, White' }).focus();
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(announcements)
+      .toEqual(['Wyze Cam Pan v3, White quantity 3', 'Wyze Cam v4, White removed']);
+  });
+
   test('the plan review stepper removes and re-adds the plan by keyboard', async ({ page }) => {
     await page.goto('/');
     const review = page.getByRole('region', { name: 'Your security system' });

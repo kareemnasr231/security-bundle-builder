@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { LiveAnnouncerProvider } from '@/components/ui/LiveAnnouncer';
 import type { Catalog } from '@/services/catalog/schema';
 import type { BundleActions } from '../actions';
 import { configurationsEqual } from '../model/configuration';
@@ -77,7 +78,7 @@ export function BundleBuilder({ catalog }: { catalog: Catalog }) {
   };
 
   return (
-    <>
+    <LiveAnnouncerProvider>
       <BundleBuilderPage
         catalog={catalog}
         configuration={configuration}
@@ -93,6 +94,6 @@ export function BundleBuilder({ catalog }: { catalog: Catalog }) {
         catalog={catalog}
         configuration={configuration}
       />
-    </>
+    </LiveAnnouncerProvider>
   );
 }

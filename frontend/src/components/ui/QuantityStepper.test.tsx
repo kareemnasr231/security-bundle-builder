@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { LiveAnnouncerProvider } from './LiveAnnouncer';
 import { QuantityStepper } from './QuantityStepper';
 
 describe('QuantityStepper', () => {
@@ -45,38 +47,55 @@ describe('QuantityStepper', () => {
     expect(onDecrement).not.toHaveBeenCalled();
   });
 
-  it('announces changes only from the stepper that has focus', async () => {
+  it('announces the result of a press once, from the pressed stepper only', async () => {
     const user = userEvent.setup();
+    // Two steppers showing the same quantity, like a product card and its review line.
+    function SyncedPair() {
+      const [value, setValue] = useState(1);
+      const props = {
+        value,
+        itemLabel: 'Wyze Cam v4, White',
+        onIncrement: () => {
+          setValue((v) => v + 1);
+        },
+        onDecrement: () => {
+          setValue((v) => v - 1);
+        },
+      };
+      return (
+        <>
+          <QuantityStepper appearance="card" {...props} />
+          <QuantityStepper appearance="review" {...props} />
+        </>
+      );
+    }
     render(
-      <>
-        <QuantityStepper
-          appearance="card"
-          value={1}
-          itemLabel="Wyze Cam v4, White"
-          onIncrement={vi.fn()}
-          onDecrement={vi.fn()}
-        />
-        <QuantityStepper
-          appearance="review"
-          value={1}
-          itemLabel="Wyze Cam v4, White"
-          onIncrement={vi.fn()}
-          onDecrement={vi.fn()}
-        />
-      </>,
+      <LiveAnnouncerProvider>
+        <SyncedPair />
+      </LiveAnnouncerProvider>,
     );
-    const [cardOutput, reviewOutput] = screen.getAllByRole('status');
-    expect(cardOutput).toHaveAttribute('aria-live', 'off');
-    expect(reviewOutput).toHaveAttribute('aria-live', 'off');
+    const announcer = screen.getByTestId('live-announcer');
+    // Nothing on first render, and the quantity values themselves are not live regions.
+    expect(announcer).toHaveTextContent('');
+    for (const output of screen.getAllByRole('status', { name: /quantity$/ })) {
+      expect(output).toHaveAttribute('aria-live', 'off');
+    }
 
-    const [cardPlus, reviewPlus] = screen.getAllByRole('button', { name: /Increase/ });
-    if (!cardPlus || !reviewPlus) throw new Error('missing buttons');
+    const [cardPlus, reviewMinus] = [
+      screen.getAllByRole('button', { name: /Increase/ })[0],
+      screen.getAllByRole('button', { name: /Decrease/ })[1],
+    ];
+    if (!cardPlus || !reviewMinus) throw new Error('missing buttons');
     await user.click(cardPlus);
-    expect(cardOutput).toHaveAttribute('aria-live', 'polite');
-    expect(reviewOutput).toHaveAttribute('aria-live', 'off');
+    expect(announcer).toHaveTextContent(/^Wyze Cam v4, White quantity 2$/);
+    expect(announcer.children).toHaveLength(1);
 
-    await user.click(reviewPlus);
-    expect(cardOutput).toHaveAttribute('aria-live', 'off');
-    expect(reviewOutput).toHaveAttribute('aria-live', 'polite');
+    await user.click(reviewMinus);
+    expect(announcer).toHaveTextContent(/^Wyze Cam v4, White quantity 1$/);
+
+    // Keyboard activation announces too.
+    cardPlus.focus();
+    await user.keyboard('{Enter}');
+    expect(announcer).toHaveTextContent(/^Wyze Cam v4, White quantity 2$/);
   });
 });
