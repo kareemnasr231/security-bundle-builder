@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (format, lint, types, unit tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Prettier check, ESLint, type check, Vitest and production build; stops at the first failure.
+      - run: npm run check
+
+  backend:
+    name: Backend (Ruff, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      # The root scripts only need Node's standard library, so no npm install is required here.
+      - name: Create backend/.venv with the pinned requirements
+        run: npm run setup:api
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+      - name: Ruff lint and format check
+        run: npm run lint:api
+      - name: pytest
+        run: npm run test:api
+
+  e2e:
+    name: End-to-end (Playwright, standalone and API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - id: python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: npm ci
+      - name: Install Playwright Chromium and system dependencies
+        run: npm run test:e2e:install -- --with-deps
+      - name: Create backend/.venv with the pinned requirements
+        run: npm run setup:api
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+      - name: Playwright, standalone build
+        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/standalone
+      - name: Playwright, API-backed build
+        # Runs even if the standalone suite failed, so both results are reported.
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e:api
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/api
+      - name: Upload Playwright reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-reports
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
