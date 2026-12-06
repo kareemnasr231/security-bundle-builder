@@ -1,0 +1,96 @@
+/*
+ * Design tokens extracted from the Figma design (desktop two-column, desktop full-width and
+ * mobile frames).
+ *
+ * Tailwind's default palette and type scale are disabled so that only design values exist.
+ * `--spacing: 1px` makes spacing/sizing utilities map 1:1 to Figma pixels (e.g. `p-15`, `w-399`).
+ */
+@theme {
+  /* ---- Typography -------------------------------------------------------------------------
+   * Figma uses Gilroy (+ TT Norms Pro Bold on the Checkout label). Both are commercial fonts
+   * that cannot be redistributed in a public repository; Manrope (OFL-1.1) is the substitute.
+   */
+  --font-*: initial;
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-10: 10px;
+  --text-12: 12px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-28: 28px;
+  --text-32: 31.875px; /* mobile "Let's get started!" */
+
+  --tracking-*: initial;
+  --tracking-eyebrow: 1.6px; /* STEP X OF 4, REVIEW */
+  --tracking-card: 0.6px; /* card titles, descriptions, prices */
+  --tracking-group: 0.36px; /* review group labels */
+  --tracking-line: 0.07px; /* review line names/prices (14px) */
+  --tracking-line-lg: 0.09px; /* review line names (18px, wide layout) */
+
+  /* ---- Colour --------------------------------------------------------------------------- */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-brand: #4e2fd2; /* buttons, prices, badges, links-as-actions */
+  --color-brand-border: rgb(78 47 210 / 0.7); /* selected product card */
+
+  --color-panel: #edf4ff; /* expanded step + review panel background */
+  --color-surface: #ffffff; /* product cards, thumbnails */
+
+  --color-ink: #0b0d10; /* step titles, line names, quantities */
+  --color-heading: #1f1f1f; /* card titles, review title, chip labels */
+  --color-body: rgb(31 31 31 / 0.75); /* descriptions */
+  --color-eyebrow: #484848; /* STEP X OF 4, save-for-later link */
+  --color-price: #575757; /* card current price */
+  --color-price-was: #d8392b; /* card compare-at price (struck) */
+  /* Text colours below are Figma hues darkened just enough for WCAG AA (4.5:1) on the review
+     panel (#edf4ff). Figma values: muted #6f7882, group-label #a8b2bd, savings text #0aa288. */
+  --color-muted: #68707a; /* review compare-at prices, variant labels */
+  --color-group-label: #637182; /* review group headings */
+  --color-link: #0000ee; /* "Learn More" */
+  --color-success: #0aa288; /* active variant chip border (Figma value) */
+  --color-success-text: #087e6a; /* savings message */
+  --color-success-tint: rgb(29 240 187 / 0.04); /* active variant chip background */
+
+  --color-rule: #1f1f1f; /* accordion header rules (0.5px) */
+  --color-divider: #ced6de; /* review group separators */
+  --color-chip-border: #cccccc; /* inactive variant chip */
+  --color-stepper-border: #e6ebf0; /* card stepper button outline */
+  --color-stepper-fill: #f0f4f7; /* card stepper button fill */
+  --color-icon: #525963; /* card stepper glyphs */
+  --color-icon-review: #575757; /* review stepper glyphs */
+  --color-icon-disabled: #ced6de; /* card stepper minus at zero */
+
+  /* ---- Radius --------------------------------------------------------------------------- */
+  --radius-*: initial;
+  --radius-chip: 2px;
+  --radius-tag: 3px; /* "as low as" financing tag */
+  --radius-control: 4px; /* stepper buttons, Checkout */
+  --radius-thumb: 5px; /* product imagery */
+  --radius-button: 7px; /* "Next: …" outline button */
+  --radius-card: 10px; /* panels, product cards, discount badge */
+
+  /* ---- Spacing & layout ----------------------------------------------------------------- */
+  --spacing: 1px;
+
+  /*
+   * Breakpoints. Figma provides 390px mobile and two different 1440px desktop
+   * layouts. `md` = tablet and up, `lg` = any desktop layout. The two desktop layouts have
+   * dedicated variants, `desk:` and `wide:`, defined in index.css.
+   */
+  --breakpoint-*: initial;
+  --breakpoint-md: 48rem; /* 768px — stacked tablet layout */
+  --breakpoint-lg: 64rem; /* 1024px — desktop (two-column until 1439px, full-width from 1440px) */
+
+  /* No shadows are used in the design. */
+  --shadow-*: initial;
+}

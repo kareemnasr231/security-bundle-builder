@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/*
+ * Desktop layout variants:
+ *   desk: two-column builder + review (two-column design) — 1024px to 1439px
+ *   wide: full-width builder, review below (full-width design) — 1440px and above
+ *
+ * Both Figma desktop frames are 1440px wide. For visual comparison only, end-to-end tests
+ * set `data-layout-preview="two-column"` on <html> to render the two-column layout at
+ * 1440px. Application code never sets this attribute; there is no production layout switch.
+ */
+@custom-variant desk {
+  @media (width >= 64rem) and (width < 90rem) {
+    @slot;
+  }
+  @media (width >= 90rem) {
+    :root[data-layout-preview='two-column'] & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant wide {
+  @media (width >= 90rem) {
+    :root:not([data-layout-preview='two-column']) & {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-white);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
