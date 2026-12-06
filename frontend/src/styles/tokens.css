@@ -1,6 +1,6 @@
 /*
  * Design tokens extracted from the Figma design (desktop two-column, desktop full-width and
- * mobile frames).
+ * mobile frames). The app uses the two-column desktop layout at every desktop width.
  *
  * Tailwind's default palette and type scale are disabled so that only design values exist.
  * `--spacing: 1px` makes spacing/sizing utilities map 1:1 to Figma pixels (e.g. `p-15`, `w-399`).
@@ -31,7 +31,6 @@
   --tracking-card: 0.6px; /* card titles, descriptions, prices */
   --tracking-group: 0.36px; /* review group labels */
   --tracking-line: 0.07px; /* review line names/prices (14px) */
-  --tracking-line-lg: 0.09px; /* review line names (18px, wide layout) */
 
   /* ---- Colour --------------------------------------------------------------------------- */
   --color-*: initial;
@@ -83,13 +82,13 @@
   --spacing: 1px;
 
   /*
-   * Breakpoints. Figma provides 390px mobile and two different 1440px desktop
-   * layouts. `md` = tablet and up, `lg` = any desktop layout. The two desktop layouts have
-   * dedicated variants, `desk:` and `wide:`, defined in index.css.
+   * Breakpoints. Figma provides a 390px mobile frame and the 1440px two-column desktop frame
+   * used at every desktop width. `md` = tablet and up, `lg` (also `desk:`, defined in
+   * index.css) = the two-column desktop layout.
    */
   --breakpoint-*: initial;
   --breakpoint-md: 48rem; /* 768px — stacked tablet layout */
-  --breakpoint-lg: 64rem; /* 1024px — desktop (two-column until 1439px, full-width from 1440px) */
+  --breakpoint-lg: 64rem; /* 1024px — two-column desktop layout */
 
   /* No shadows are used in the design. */
   --shadow-*: initial;

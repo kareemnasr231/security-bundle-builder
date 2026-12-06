@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { scrollBehavior } from '@/lib/motion';
 import type { BundleConfiguration, Catalog } from '@/services/catalog/schema';
 import type { BundleActions } from '../actions';
 import {
@@ -36,14 +37,14 @@ export function BuilderAccordion({ catalog, configuration, actions }: BuilderAcc
     requestAnimationFrame(() => {
       const header = headerRefs.current.get(stepId);
       header?.focus({ preventScroll: true });
-      header?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      header?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
     });
   };
 
   const goToReview = () => {
     const heading = document.getElementById(REVIEW_HEADING_ID);
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    heading?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
   };
 
   return (
@@ -74,10 +75,7 @@ export function BuilderAccordion({ catalog, configuration, actions }: BuilderAcc
               {products.map((product) => {
                 const key = cardLineKey(product, configuration);
                 return (
-                  <li
-                    key={product.id}
-                    className="flex w-full @min-[700px]:w-[calc(50%-7.5px)] wide:w-[calc((100%-60px)/5)]"
-                  >
+                  <li key={product.id} className="flex w-full @min-[700px]:w-[calc(50%-7.5px)]">
                     <ProductCard
                       product={product}
                       activeVariant={activeVariantOf(product, configuration)}

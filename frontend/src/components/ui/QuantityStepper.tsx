@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cx } from '@/lib/cx';
 import { MinusGlyph, PlusGlyph } from './icons';
 
@@ -19,6 +20,10 @@ export interface QuantityStepperProps {
  * (configuration state); this component only renders and reports intent.
  * Unavailable buttons use `aria-disabled` rather than `disabled` so they stay focusable: the
  * button a keyboard user just pressed keeps focus when it reaches its limit.
+ *
+ * The same quantity is shown by more than one stepper (product card and review line), so only
+ * the stepper that contains focus announces changes; the others stay silent and a change is
+ * announced once.
  */
 export function QuantityStepper({
   value,
@@ -32,6 +37,7 @@ export function QuantityStepper({
   const canDecrement = value > 0;
   const canIncrement = max === undefined || value < max;
   const isCard = appearance === 'card';
+  const [hasFocus, setHasFocus] = useState(false);
 
   // 20px visual buttons with a 44×44px touch area: an invisible pseudo-element offset 14px
   // from the padding box. Every button has a 2px border (transparent where none is drawn) so
@@ -53,6 +59,12 @@ export function QuantityStepper({
     <div
       role="group"
       aria-label={`Quantity of ${itemLabel}`}
+      onFocus={() => {
+        setHasFocus(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+      }}
       className={cx(
         'flex shrink-0 items-center py-4',
         isCard ? 'w-80 justify-center gap-10' : 'w-72 justify-between',
@@ -69,7 +81,7 @@ export function QuantityStepper({
         <MinusGlyph />
       </button>
       <output
-        aria-live="polite"
+        aria-live={hasFocus ? 'polite' : 'off'}
         aria-label={`${itemLabel} quantity`}
         className={cx(
           'min-w-8 text-center text-ink tabular-nums',

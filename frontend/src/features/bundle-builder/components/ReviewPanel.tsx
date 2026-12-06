@@ -12,6 +12,7 @@ export interface ReviewPanelProps {
   summary: PriceSummary;
   actions: BundleActions;
   saveStatus: SaveStatus;
+  hasUnsavedChanges?: boolean;
 }
 
 const GROUP_CLASSES = 'flex flex-col gap-8 border-t border-divider pt-15';
@@ -22,7 +23,14 @@ const GROUP_LABEL_CLASSES =
  * "Your security system" review. Every figure comes from the configuration and the
  * catalog; nothing here is stored separately.
  */
-export function ReviewPanel({ groups, shipping, summary, actions, saveStatus }: ReviewPanelProps) {
+export function ReviewPanel({
+  groups,
+  shipping,
+  summary,
+  actions,
+  saveStatus,
+  hasUnsavedChanges = false,
+}: ReviewPanelProps) {
   return (
     <section
       aria-labelledby={REVIEW_HEADING_ID}
@@ -30,22 +38,22 @@ export function ReviewPanel({ groups, shipping, summary, actions, saveStatus }: 
     >
       <p
         aria-hidden="true"
-        className="px-15 text-10 leading-none font-medium tracking-eyebrow text-eyebrow uppercase md:text-12 wide:hidden"
+        className="px-15 text-10 leading-none font-medium tracking-eyebrow text-eyebrow uppercase md:text-12"
       >
         Review
       </p>
 
-      <div className="flex flex-col gap-10 px-20 pt-20 pb-31 desk:pr-29 wide:flex-row wide:items-start wide:justify-center wide:gap-52">
-        <div className="flex flex-col gap-10 wide:w-552">
+      <div className="flex flex-col gap-10 px-20 pt-20 pb-31 desk:pr-29">
+        <div className="flex flex-col gap-10">
           <header className="flex flex-col gap-5 tracking-card">
             <h2
               id={REVIEW_HEADING_ID}
               tabIndex={-1}
-              className="text-22 leading-none font-semibold text-heading wide:text-28"
+              className="text-22 leading-none font-semibold text-heading"
             >
               Your security system
             </h2>
-            <p className="text-12 leading-[1.3] font-medium text-body md:text-14 wide:text-16">
+            <p className="text-12 leading-[1.3] font-medium text-body md:text-14">
               Review your personalized protection system designed to keep what matters most safe.
             </p>
           </header>
@@ -73,11 +81,11 @@ export function ReviewPanel({ groups, shipping, summary, actions, saveStatus }: 
                   )}
                 </h3>
                 <ul className="flex flex-col gap-12">
-                  {lines.map((line) =>
-                    line.product.pricing.type === 'recurring' ? (
-                      <PlanReviewLine key={line.key} line={line} />
-                    ) : (
-                      <ReviewLine
+                  {lines.map((line) => {
+                    const LineComponent =
+                      line.product.pricing.type === 'recurring' ? PlanReviewLine : ReviewLine;
+                    return (
+                      <LineComponent
                         key={line.key}
                         line={line}
                         onIncrement={() => {
@@ -91,8 +99,8 @@ export function ReviewPanel({ groups, shipping, summary, actions, saveStatus }: 
                             document.getElementById(REVIEW_HEADING_ID)?.focus();
                         }}
                       />
-                    ),
-                  )}
+                    );
+                  })}
                 </ul>
               </section>
             ))}
@@ -107,10 +115,11 @@ export function ReviewPanel({ groups, shipping, summary, actions, saveStatus }: 
           </div>
         </div>
 
-        <div className="wide:w-486">
+        <div>
           <ReviewSummary
             summary={summary}
             saveStatus={saveStatus}
+            hasUnsavedChanges={hasUnsavedChanges}
             onCheckout={actions.checkout}
             onSaveForLater={actions.saveForLater}
           />

@@ -11,9 +11,9 @@ export interface PriceDisplayProps {
   interval?: BillingInterval | undefined;
   /**
    * `card`: product card (regular 16px, red struck compare-at, grey price).
-   * `review`: review line (muted struck compare-at, brand semibold price, "FREE" at zero).
-   * Both stack vertically, and sit side by side in the full-width (`wide`) layout, wrapping
-   * onto two lines when the pair does not fit (e.g. long recurring prices in narrow cards).
+   * `review`: review line (muted struck compare-at, brand semibold price).
+   * Both stack the compare-at price above the current price, and both show "FREE" when the
+   * current price is zero.
    */
   appearance: 'card' | 'review';
   className?: string;
@@ -26,7 +26,7 @@ const APPEARANCE = {
     current: 'text-price',
   },
   review: {
-    root: 'gap-x-10 text-12 leading-16 tracking-line md:text-14 wide:text-16 wide:tracking-[0.08px]',
+    root: 'gap-x-10 text-12 leading-16 tracking-line md:text-14',
     compareAt: 'font-medium text-muted',
     current: 'font-semibold text-brand',
   },
@@ -42,18 +42,11 @@ export function PriceDisplay({
 }: PriceDisplayProps) {
   const styles = APPEARANCE[appearance];
   const hasCompareAt = compareAtCents !== undefined && compareAtCents > priceCents;
-  const current =
-    appearance === 'review'
-      ? formatLinePrice(priceCents, interval)
-      : formatPrice(priceCents, interval);
+  const current = formatLinePrice(priceCents, interval);
 
   return (
     <p
-      className={cx(
-        'flex flex-col items-end text-right whitespace-nowrap wide:flex-row wide:flex-wrap wide:items-baseline wide:justify-end',
-        styles.root,
-        className,
-      )}
+      className={cx('flex flex-col items-end text-right whitespace-nowrap', styles.root, className)}
     >
       {hasCompareAt && (
         <s className={cx('decoration-from-font', styles.compareAt)}>

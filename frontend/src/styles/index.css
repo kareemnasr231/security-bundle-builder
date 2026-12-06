@@ -2,34 +2,30 @@
 @import './tokens.css';
 
 /*
- * Desktop layout variants:
- *   desk: two-column builder + review (two-column design) — 1024px to 1439px
- *   wide: full-width builder, review below (full-width design) — 1440px and above
- *
- * Both Figma desktop frames are 1440px wide. For visual comparison only, end-to-end tests
- * set `data-layout-preview="two-column"` on <html> to render the two-column layout at
- * 1440px. Application code never sets this attribute; there is no production layout switch.
+ * Desktop layout variant: the two-column builder + review layout (two-column design) at
+ * 1024px and above. Below it the builder and review stack, with a fixed checkout bar.
  */
-@custom-variant desk {
-  @media (width >= 64rem) and (width < 90rem) {
-    @slot;
-  }
-  @media (width >= 90rem) {
-    :root[data-layout-preview='two-column'] & {
-      @slot;
-    }
-  }
-}
-
-@custom-variant wide {
-  @media (width >= 90rem) {
-    :root:not([data-layout-preview='two-column']) & {
-      @slot;
-    }
-  }
-}
+@custom-variant desk (@media (width >= 64rem));
 
 @layer base {
+  :root {
+    /* Fixed mobile/tablet checkout bar: content height, plus the bottom safe area. */
+    --checkout-bar-height: 68px;
+    --checkout-bar-space: calc(var(--checkout-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Keep focused or scrolled-to content clear of the fixed checkout bar. */
+  @media (width < 64rem) {
+    html {
+      scroll-padding-bottom: calc(var(--checkout-bar-space) + 12px);
+    }
+  }
+
+  body {
+    /* viewport-fit=cover: keep content clear of notches in landscape. */
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+
   html {
     font-family: var(--font-sans);
     color: var(--color-ink);

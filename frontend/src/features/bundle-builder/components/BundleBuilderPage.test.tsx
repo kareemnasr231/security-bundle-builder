@@ -95,8 +95,14 @@ describe('BundleBuilderPage review panel', () => {
       expect.stringContaining('Wyze Cam v4White'),
       expect.stringContaining('Wyze Cam Pan v3White'),
     ]);
-    // The plan line has no quantity controls.
-    expect(within(groupAt(groups, 3)).queryByRole('group')).toBeNull();
+    // The plan line has its own stepper, limited to one.
+    const planStepper = within(groupAt(groups, 3)).getByRole('group', {
+      name: 'Quantity of Cam Unlimited',
+    });
+    expect(within(planStepper).getByRole('button', { name: /Increase/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(within(groupAt(groups, 3)).getByText('$9.99/mo')).toBeVisible();
   });
 

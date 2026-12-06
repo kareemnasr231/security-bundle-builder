@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Layout per breakpoint, at the Figma reference widths and intermediate sizes:
- *   < 768 mobile · 768–1023 tablet (both stacked) · 1024–1439 two-column · ≥ 1440 full-width.
+ *   < 768 mobile · 768–1023 tablet (both stacked, with a fixed checkout bar) · ≥ 1024 two-column.
  */
 
-type Layout = 'stacked' | 'two-column' | 'full-width';
+type Layout = 'stacked' | 'two-column';
 
 const VIEWPORTS: { width: number; layout: Layout }[] = [
   { width: 320, layout: 'stacked' },
@@ -18,8 +18,9 @@ const VIEWPORTS: { width: number; layout: Layout }[] = [
   { width: 1024, layout: 'two-column' },
   { width: 1280, layout: 'two-column' },
   { width: 1439, layout: 'two-column' },
-  { width: 1440, layout: 'full-width' },
-  { width: 1920, layout: 'full-width' },
+  { width: 1440, layout: 'two-column' },
+  { width: 1920, layout: 'two-column' },
+  { width: 2560, layout: 'two-column' },
 ];
 
 async function boxes(page: Page) {
@@ -45,6 +46,8 @@ async function componentOverflow(page: Page) {
       ...document.querySelectorAll<HTMLElement>('article'),
       ...document.querySelectorAll<HTMLElement>(`${review} li`),
       ...document.querySelectorAll<HTMLElement>(review),
+      // Fixed checkout bar (rendered below 1024px only).
+      ...[...document.querySelectorAll<HTMLElement>('aside')].filter((el) => el.offsetParent),
     ];
     const problems = new Set<string>();
 
@@ -156,13 +159,13 @@ test.describe('responsive layout', () => {
       if (layout === 'stacked') expect(headingBox?.height ?? 0).toBeGreaterThan(1);
       else expect(headingBox?.height ?? 0).toBeLessThanOrEqual(1); // sr-only on desktop
 
+      // The fixed checkout bar exists only in the stacked layouts.
+      const bar = page.getByRole('complementary', { name: 'Order total' });
+      if (layout === 'stacked') await expect(bar).toBeVisible();
+      else await expect(bar).toBeHidden();
+
       const cards = page.getByRole('region', { name: /Step 1 of 4/ }).getByRole('article');
       await expect(cards).toHaveCount(5);
-      if (layout === 'full-width') {
-        // Five cards on one row.
-        const ys = await cards.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
-        expect(new Set(ys.map(Math.round)).size).toBe(1);
-      }
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -192,14 +195,102 @@ test.describe('responsive layout', () => {
     });
   }
 
-  test('test-only preview hook shows the two-column layout at 1440px', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1077 });
+  test('the two-column layout is capped and centred on ultrawide screens', async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 1440 });
     await page.goto('/');
-    await page.evaluate(() => {
-      document.documentElement.dataset.layoutPreview = 'two-column';
-    });
     const { builder, review } = await boxes(page);
-    expect(review.x).toBeGreaterThan(builder.x + builder.width);
+    const left = builder.x;
+    const right = 2560 - (review.x + review.width);
+    expect(review.x + review.width - left).toBeLessThanOrEqual(1196 + 1);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+  });
+
+  for (const width of [1024, 1440, 1920]) {
+    test(`${String(width)}px: the review stays in view while the builder scrolls`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      // Scroll the page to the end of the builder.
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      const review = page.getByRole('region', { name: 'Your security system' });
+      const box = await review.boundingBox();
+      if (!box) throw new Error('review not rendered');
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeLessThan(900);
+      await expect(review.getByRole('button', { name: 'Checkout' })).toBeInViewport();
+    });
+  }
+
+  test('a review taller than the viewport scrolls within itself and every control is reachable', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto('/');
+    // Build a long configuration: add every camera variant and every sensor and accessory.
+    for (const step of [1, 3, 4]) {
+      if (step > 1) {
+        await page.getByRole('button', { name: new RegExp(`^Step ${String(step)} of 4`) }).click();
+      }
+      const panel = page.getByRole('region', { name: new RegExp(`^Step ${String(step)} of 4`) });
+      for (const card of await panel.getByRole('article').all()) {
+        const radios = card.getByRole('radio');
+        const count = await radios.count();
+        for (let i = 0; i < Math.max(count, 1); i++) {
+          if (count > 0) await radios.nth(i).click();
+          const plus = card.getByRole('button', { name: /^Increase/ });
+          if ((await plus.getAttribute('aria-disabled')) !== 'true') await plus.click();
+        }
+      }
+    }
+    const scroller = page.getByRole('region', { name: 'Your security system' }).locator('..');
+    const metrics = await scroller.evaluate((el) => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      overflowY: getComputedStyle(el).overflowY,
+      bottom: el.getBoundingClientRect().bottom,
+    }));
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+    expect(metrics.overflowY).toBe('auto');
+    expect(metrics.bottom).toBeLessThanOrEqual(600);
+
+    // Keyboard focus brings the last controls into view inside the panel.
+    const save = page.getByRole('button', { name: 'Save my system for later' });
+    await save.focus();
+    await expect(save).toBeInViewport();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
+
+  for (const width of [320, 390, 768, 1023]) {
+    test(`${String(width)}px: the fixed checkout bar never hides content or focused controls`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/');
+      const bar = page.getByRole('complementary', { name: 'Order total' });
+      const barBox = await bar.boundingBox();
+      if (!barBox) throw new Error('checkout bar not rendered');
+      expect(barBox.y + barBox.height).toBeCloseTo(700, 0);
+
+      // At the end of the page, the save link sits fully above the bar.
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      const saveBox = await page
+        .getByRole('button', { name: 'Save my system for later' })
+        .boundingBox();
+      expect((saveBox?.y ?? 0) + (saveBox?.height ?? 0)).toBeLessThanOrEqual(barBox.y);
+
+      // Tabbing to a control near the bottom scrolls it clear of the bar.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      const nextButton = page.getByRole('button', { name: 'Next: Choose your plan' });
+      await nextButton.focus();
+      const nextBox = await nextButton.boundingBox();
+      expect((nextBox?.y ?? 0) + (nextBox?.height ?? 0)).toBeLessThanOrEqual(barBox.y);
+    });
+  }
 });

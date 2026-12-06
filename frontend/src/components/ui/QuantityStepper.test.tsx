@@ -44,4 +44,39 @@ describe('QuantityStepper', () => {
     await userEvent.click(minus);
     expect(onDecrement).not.toHaveBeenCalled();
   });
+
+  it('announces changes only from the stepper that has focus', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <QuantityStepper
+          appearance="card"
+          value={1}
+          itemLabel="Wyze Cam v4, White"
+          onIncrement={vi.fn()}
+          onDecrement={vi.fn()}
+        />
+        <QuantityStepper
+          appearance="review"
+          value={1}
+          itemLabel="Wyze Cam v4, White"
+          onIncrement={vi.fn()}
+          onDecrement={vi.fn()}
+        />
+      </>,
+    );
+    const [cardOutput, reviewOutput] = screen.getAllByRole('status');
+    expect(cardOutput).toHaveAttribute('aria-live', 'off');
+    expect(reviewOutput).toHaveAttribute('aria-live', 'off');
+
+    const [cardPlus, reviewPlus] = screen.getAllByRole('button', { name: /Increase/ });
+    if (!cardPlus || !reviewPlus) throw new Error('missing buttons');
+    await user.click(cardPlus);
+    expect(cardOutput).toHaveAttribute('aria-live', 'polite');
+    expect(reviewOutput).toHaveAttribute('aria-live', 'off');
+
+    await user.click(reviewPlus);
+    expect(cardOutput).toHaveAttribute('aria-live', 'off');
+    expect(reviewOutput).toHaveAttribute('aria-live', 'polite');
+  });
 });
