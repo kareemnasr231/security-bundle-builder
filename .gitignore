@@ -1,0 +1,79 @@
+# ---------------------------------------------------------------
+# Planning docs — kept local until reviewed for public submission
+# (remove this rule once approved; the rules below still apply)
+# ---------------------------------------------------------------
+/docs/
+
+# ---------------------------------------------------------------
+# Private / restricted assessment material — never commit
+# ---------------------------------------------------------------
+# Raw design references (Figma exports, screenshots, thumbnails).
+# Only the README explaining what belongs here is tracked.
+/docs/design/references/*
+!/docs/design/references/README.md
+
+# Runtime images in frontend/public/images/ ARE tracked (assessment-supplied assets the
+# app needs). Raw design exports and original design files stay under docs/ (ignored above).
+
+# Original assessment brief, reviewer notes, anything confidential.
+/docs/private/
+/docs/**/*.pdf
+/docs/**/*.docx
+*.fig
+
+# ---------------------------------------------------------------
+# Environment and secrets
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.local
+.claude/settings.local.json
+
+# ---------------------------------------------------------------
+# Node / frontend
+# ---------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------------------------------------------------------------
+# Python / backend
+# ---------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------
+# Testing artifacts
+# ---------------------------------------------------------------
+playwright-report/
+test-results/
+visual-captures/
+blob-report/
+playwright/.cache/
+
+# ---------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------
+.idea/
+*.swp
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,35 @@
+{
+  "name": "bundle-builder",
+  "private": true,
+  "description": "Multi-step security system bundle builder with a live review panel.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "node scripts/workspace.mjs dev",
+    "dev:api": "node scripts/backend.mjs dev",
+    "dev:full": "node scripts/dev-full.mjs",
+    "build": "node scripts/workspace.mjs build",
+    "preview": "node scripts/workspace.mjs preview",
+    "lint": "node scripts/workspace.mjs lint",
+    "typecheck": "node scripts/workspace.mjs typecheck",
+    "test": "node scripts/workspace.mjs test",
+    "test:e2e": "node scripts/workspace.mjs test:e2e",
+    "test:e2e:api": "node scripts/workspace.mjs test:e2e:api",
+    "test:e2e:install": "node scripts/workspace.mjs test:e2e:install",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "node scripts/check.mjs",
+    "setup:api": "node scripts/backend.mjs setup",
+    "test:api": "node scripts/backend.mjs test",
+    "lint:api": "node scripts/backend.mjs lint",
+    "format:api": "node scripts/backend.mjs format"
+  },
+  "devDependencies": {
+    "prettier": "~3.10.2"
+  }
+}
