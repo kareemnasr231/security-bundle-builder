@@ -42,7 +42,7 @@ def test_catalog_contract_details(client: TestClient) -> None:
     assert [v["id"] for v in products["wyze-cam-v4"]["variants"]] == ["white", "grey", "black"]
     assert products["cam-unlimited"]["maxQuantity"] == 1
     assert products["cam-unlimited"]["pricing"]["interval"] == "month"
-    assert products["wyze-cam-v4"]["image"]["fullWidthScale"] == 0.97
+    assert set(products["wyze-cam-v4"]["image"]) == {"src", "alt"}
     assert "description" not in products["wyze-sense-hub"]
     assert body["defaultConfiguration"]["items"]["wyze-cam-pan-v3:white"] == 2
     assert body["shipping"] == {"label": "Fast Shipping", "priceCents": 0, "compareAtCents": 599}

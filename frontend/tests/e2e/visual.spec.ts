@@ -2,27 +2,22 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Captures full-page screenshots of every layout for side-by-side / overlay comparison with
- * the Figma reference frames.
- * Output: visual-captures/*.png (gitignored).
- *
- * `two-column-1440` sets the test-only `data-layout-preview` hook so the two-column desktop
- * layout can be compared at its 1440px reference width.
+ * the Figma reference frames (two-column desktop at 1440px, mobile at 390px).
+ * Output: visual-captures/*.png (gitignored). Run with `npm run capture:visual`.
  */
 
 interface Capture {
   name: string;
   width: number;
   height: number;
-  twoColumnPreview?: boolean;
   /** Accordion state before capture: `collapsed` closes step 1; a number opens that step. */
   accordion?: 'collapsed' | number;
   /** Interaction before capture (interactive states). */
-  action?: 'checkout' | 'save';
+  action?: 'checkout' | 'save' | 'viewport';
 }
 
 const CAPTURES: Capture[] = [
-  { name: 'wide-1440', width: 1440, height: 1606 },
-  { name: 'two-column-1440', width: 1440, height: 1077, twoColumnPreview: true },
+  { name: 'two-column-1440', width: 1440, height: 1077 },
   { name: 'two-column-1280', width: 1280, height: 1077 },
   { name: 'two-column-1024', width: 1024, height: 1077 },
   { name: 'tablet-768', width: 768, height: 1024 },
@@ -30,12 +25,15 @@ const CAPTURES: Capture[] = [
   // Like-for-like with the mobile design, which shows every step collapsed.
   { name: 'mobile-390-collapsed', width: 390, height: 1252, accordion: 'collapsed' },
   { name: 'mobile-320-plan', width: 320, height: 1252, accordion: 2 },
-  { name: 'wide-1440-plan', width: 1440, height: 1606, accordion: 2 },
+  { name: 'two-column-1440-plan', width: 1440, height: 1077, accordion: 2 },
   { name: 'checkout-1440', width: 1440, height: 1077, action: 'checkout' },
   { name: 'checkout-390', width: 390, height: 844, action: 'checkout' },
   { name: 'saved-1280', width: 1280, height: 1077, action: 'save' },
   { name: 'mobile-320', width: 320, height: 1252 },
-  { name: 'wide-1920', width: 1920, height: 1606 },
+  { name: 'two-column-1920', width: 1920, height: 1077 },
+  { name: 'two-column-2560', width: 2560, height: 1440 },
+  // Viewport-only capture showing the fixed checkout bar over the stacked layout.
+  { name: 'checkout-bar-390', width: 390, height: 844, action: 'viewport' },
 ];
 
 async function settle(page: Page) {
@@ -49,20 +47,10 @@ async function settle(page: Page) {
 }
 
 test.describe('visual captures', () => {
-  // Viewports are set per capture, so run once (in a single project) rather than per project.
-  test.beforeEach(() => {
-    test.skip(test.info().project.name !== 'desktop-1440', 'captured once');
-  });
-
   for (const capture of CAPTURES) {
     test(capture.name, async ({ page }) => {
       await page.setViewportSize({ width: capture.width, height: capture.height });
       await page.goto('/');
-      if (capture.twoColumnPreview) {
-        await page.evaluate(() => {
-          document.documentElement.dataset.layoutPreview = 'two-column';
-        });
-      }
       if (capture.accordion !== undefined) {
         const step = capture.accordion === 'collapsed' ? 1 : capture.accordion;
         await page.getByRole('button', { name: new RegExp(`^Step ${String(step)} of 4`) }).click();
@@ -75,7 +63,10 @@ test.describe('visual captures', () => {
       });
       await settle(page);
       if (capture.action === 'checkout') {
-        await page.getByRole('button', { name: 'Checkout' }).click();
+        await page
+          .getByRole('region', { name: 'Your security system' })
+          .getByRole('button', { name: 'Checkout' })
+          .click();
       }
       if (capture.action === 'save') {
         await page.getByRole('button', { name: 'Save my system for later' }).click();
@@ -88,7 +79,7 @@ test.describe('visual captures', () => {
 
       await page.screenshot({
         path: `visual-captures/${capture.name}.png`,
-        fullPage: capture.action !== 'checkout',
+        fullPage: capture.action !== 'checkout' && capture.action !== 'viewport',
         animations: 'disabled',
       });
     });

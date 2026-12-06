@@ -58,7 +58,7 @@ INVALID: dict[str, Mutation] = {
         "wyze-cam-v4"
     ),
     "unsupported version": lambda d: d["defaultConfiguration"].update(version=2),
-    "scale out of range": lambda d: _product(d, "wyze-cam-v4")["image"].update(fullWidthScale=3),
+    "unknown image field": lambda d: _product(d, "wyze-cam-v4")["image"].update(scale=1),
     # Parity with the Zod schema (parseLineKey and .optional()).
     "trailing separator on a product without variants": lambda d: d["defaultConfiguration"][
         "items"

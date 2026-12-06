@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import rawCatalog from '@shared/catalog.json';
-import { bundledCatalog } from './bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
+import { CatalogValidationError } from './bundledCatalog';
 import { catalogUrl, loadCatalog, type CatalogFetchError } from './fetchCatalog';
 
 const API = 'http://api.test';
@@ -53,7 +54,7 @@ describe('loadCatalog', () => {
     const fetchImpl = vi.fn<typeof fetch>().mockImplementation(respond);
     const result = await loadCatalog({ apiBaseUrl: API, fetchImpl });
     expect(result.source).toBe('bundled');
-    expect(result.catalog).toBe(bundledCatalog);
+    expect(result.catalog).toEqual(bundledCatalog);
     expect(result.fallbackError?.reason).toBe(reason);
     expect(fetchImpl).toHaveBeenCalledOnce(); // no retries
   });
@@ -72,5 +73,32 @@ describe('loadCatalog', () => {
     expect(result.source).toBe('bundled');
     expect(result.fallbackError?.reason).toBe('timeout');
     expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  describe('when the bundled catalog is invalid', () => {
+    const invalidBundled = () => {
+      throw new CatalogValidationError();
+    };
+
+    it('rejects in standalone mode instead of using invalid data', async () => {
+      await expect(loadCatalog({ loadBundled: invalidBundled })).rejects.toThrow(
+        CatalogValidationError,
+      );
+    });
+
+    it('rejects when the API fails too, so no catalog is available', async () => {
+      const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+      await expect(
+        loadCatalog({ apiBaseUrl: API, fetchImpl, loadBundled: invalidBundled }),
+      ).rejects.toThrow(CatalogValidationError);
+    });
+
+    it('still uses a valid API catalog without touching the bundled one', async () => {
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json(rawCatalog));
+      const loadBundled = vi.fn(invalidBundled);
+      const result = await loadCatalog({ apiBaseUrl: API, fetchImpl, loadBundled });
+      expect(result.source).toBe('api');
+      expect(loadBundled).not.toHaveBeenCalled();
+    });
   });
 });

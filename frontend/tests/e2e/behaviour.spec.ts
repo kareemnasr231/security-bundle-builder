@@ -46,7 +46,7 @@ test.describe('business behaviour in the browser', () => {
 
   test('checkout dialog manages focus and closes with Escape', async ({ page }) => {
     await page.goto('/');
-    const checkout = page.getByRole('button', { name: 'Checkout' });
+    const checkout = review(page).getByRole('button', { name: 'Checkout' });
     await checkout.focus();
     await page.keyboard.press('Enter');
 
@@ -83,5 +83,28 @@ test.describe('business behaviour in the browser', () => {
     await expect(line).toHaveCount(0);
     await expect(card(page, 'Wyze Cam Pan v3')).toHaveAttribute('data-selected', 'false');
     await expect(page.getByRole('button', { name: /^Step 1 of 4/ })).toContainText('1 selected');
+  });
+
+  test('flags unsaved changes after a save and restores the saved system on reload', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const status = review(page)
+      .getByRole('status')
+      .filter({ hasText: /saved|unsaved/ });
+    await page.getByRole('button', { name: 'Save my system for later' }).click();
+    await expect(status).toHaveText(/Your system is saved/);
+
+    const cam = card(page, 'Wyze Cam v4');
+    await cam.getByRole('button', { name: /^Increase/ }).click();
+    await expect(review(page).getByText('You have unsaved changes.')).toBeVisible();
+    await cam.getByRole('button', { name: /^Decrease/ }).click();
+    await expect(review(page).getByText('You have unsaved changes.')).toHaveCount(0);
+
+    await cam.getByRole('button', { name: /^Increase/ }).click();
+    await page.reload();
+    // The unsaved increase is gone; the saved system comes back without a warning.
+    await expect(review(page).getByText('Total due today: $209.87')).toBeVisible();
+    await expect(review(page).getByText('You have unsaved changes.')).toHaveCount(0);
   });
 });

@@ -8,8 +8,9 @@ const PORT = 4173;
  */
 export default defineConfig({
   testDir: './tests/e2e',
-  // api.spec.ts needs the backend; it runs via playwright.api.config.ts.
-  testIgnore: ['**/api.spec.ts'],
+  // api.spec.ts needs the backend (playwright.api.config.ts); visual.spec.ts only captures
+  // screenshots (playwright.visual.config.ts).
+  testIgnore: ['**/api.spec.ts', '**/visual.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,

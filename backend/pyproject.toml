@@ -2,7 +2,7 @@
 name = "bundle-builder-api"
 version = "0.1.0"
 description = "Optional read-only catalog API for the bundle builder."
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.14"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -7,7 +7,7 @@ export function StepIcon({ icon }: { icon: StepIconName }) {
     <ProductImage
       src={`/images/icons/step-${icon}.svg`}
       alt=""
-      className="size-20 shrink-0 md:size-26 wide:size-30"
+      className="size-20 shrink-0 md:size-26"
     />
   );
 }

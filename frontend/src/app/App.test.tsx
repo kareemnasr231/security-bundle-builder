@@ -25,6 +25,7 @@ const reviewQuantity = (itemLabel: string) => {
 };
 const stepHeader = (step: number) =>
   screen.getByRole('button', { name: new RegExp(`^Step ${String(step)} of 4`) });
+const checkoutBar = () => screen.getByRole('complementary', { name: 'Order total' });
 /** The total's visually hidden label is a child of the element holding the amount. */
 const total = () =>
   within(review())
@@ -120,9 +121,42 @@ describe('App', () => {
     expect(within(review()).getByText(/You’re saving \$47\.92/)).toBeVisible();
 
     await user.click(within(plan).getByRole('button', { name: /Increase/ }));
-    const planGroup = within(review()).getByRole('region', { name: 'Plan' });
-    expect(within(planGroup).queryByRole('group')).toBeNull(); // no review stepper
+    expect(within(review()).getByRole('region', { name: 'Plan' })).toBeVisible();
     expect(total()).toBe('$209.87');
+  });
+
+  it('gives the plan review line a 0–1 stepper kept in sync with the plan card', async () => {
+    const { user } = await renderApp();
+    await user.click(stepHeader(2));
+    const planLine = requiredReviewLine('Cam Unlimited');
+    expect(within(planLine).getByRole('status')).toHaveTextContent('1');
+    expect(within(planLine).getByRole('button', { name: /Increase/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+
+    // Remove the plan from the review panel: the line and its group go, focus moves to the
+    // review heading, the card follows and the first-month charge leaves the total.
+    await user.click(within(planLine).getByRole('button', { name: /Decrease/ }));
+    expect(reviewLine('Cam Unlimited')).toBeNull();
+    expect(within(review()).queryByRole('region', { name: 'Plan' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Your security system' })).toHaveFocus();
+    expect(cardQuantity('Cam Unlimited')).toBe('0');
+    expect(total()).toBe('$199.88');
+
+    // Re-add it from the card: the review line comes back with its stepper and monthly price.
+    await user.click(within(card('Cam Unlimited')).getByRole('button', { name: /Increase/ }));
+    expect(reviewQuantity('Cam Unlimited')).toBe('1');
+    expect(within(review()).getByText('$9.99/mo')).toBeVisible();
+    expect(total()).toBe('$209.87');
+  });
+
+  it('shows zero-priced items as FREE on the card and in the review', async () => {
+    const { user } = await renderApp();
+    await user.click(stepHeader(3));
+    expect(within(card('Wyze Sense Hub (Required)')).getByText('FREE')).toBeVisible();
+    const sensors = within(review()).getByRole('region', { name: 'Sensors' });
+    expect(within(sensors).getAllByText('FREE').length).toBeGreaterThan(0);
   });
 
   it('saves explicitly and restores quantities and active variants after a reload', async () => {
@@ -153,13 +187,13 @@ describe('App', () => {
     expect(stepHeader(1)).toHaveTextContent('0 selected');
     expect(total()).toBe('$0.00');
 
-    await user.click(screen.getByRole('button', { name: 'Checkout' }));
+    await user.click(within(review()).getByRole('button', { name: 'Checkout' }));
     const dialog = screen.getByRole('dialog', { name: 'Your system is empty' });
     await user.click(within(dialog).getByRole('button', { name: 'Back to my system' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('re-inserts the save message on a repeated save and clears it on any edit', async () => {
+  it('re-inserts the save message on a repeated save and replaces it on any edit', async () => {
     const { user } = await renderApp();
     const status = () => within(review()).getByRole('status', { name: '' });
     const save = () => user.click(screen.getByRole('button', { name: 'Save my system for later' }));
@@ -171,6 +205,44 @@ describe('App', () => {
     expect(status().firstChild).not.toBe(firstText);
 
     await user.click(within(card('Wyze Cam v4')).getByRole('radio', { name: 'Black' }));
+    expect(status()).toHaveTextContent('You have unsaved changes.');
+  });
+
+  it('shows unsaved changes only while the system differs from the saved one', async () => {
+    const { user } = await renderApp();
+    const status = () => within(review()).getByRole('status', { name: '' });
+    const increase = () =>
+      user.click(within(card('Wyze Cam v4')).getByRole('button', { name: /Increase/ }));
+    const decrease = () =>
+      user.click(within(card('Wyze Cam v4')).getByRole('button', { name: /Decrease/ }));
+
+    // Nothing saved yet: edits are not flagged.
+    await increase();
+    expect(status()).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole('button', { name: 'Save my system for later' }));
+    expect(status()).toHaveTextContent(/Your system is saved/);
+
+    await decrease();
+    expect(status()).toHaveTextContent('You have unsaved changes.');
+    // Reverting to the saved configuration clears the flag.
+    await increase();
+    expect(status()).toBeEmptyDOMElement();
+    // A colour change is a change too, and switching back reverts it.
+    await user.click(within(card('Wyze Cam v4')).getByRole('radio', { name: 'Black' }));
+    expect(status()).toHaveTextContent('You have unsaved changes.');
+    await user.click(within(card('Wyze Cam v4')).getByRole('radio', { name: 'White' }));
+    expect(status()).toBeEmptyDOMElement();
+  });
+
+  it('compares against a restored saved system, including a saved empty one', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, items: {}, activeVariant: {} }));
+    const { user } = await renderApp();
+    const status = () => within(review()).getByRole('status', { name: '' });
+    expect(status()).toBeEmptyDOMElement();
+    await user.click(within(card('Wyze Cam v4')).getByRole('button', { name: /Increase/ }));
+    expect(status()).toHaveTextContent('You have unsaved changes.');
+    await user.click(within(card('Wyze Cam v4')).getByRole('button', { name: /Decrease/ }));
     expect(status()).toBeEmptyDOMElement();
   });
 
@@ -190,9 +262,28 @@ describe('App', () => {
     setItem.mockRestore();
   });
 
+  it('does not treat a failed save as saved', async () => {
+    const { user } = await renderApp();
+    const status = () => within(review()).getByRole('status', { name: '' });
+    const save = () => user.click(screen.getByRole('button', { name: 'Save my system for later' }));
+    await save();
+    await user.click(within(card('Wyze Cam v4')).getByRole('button', { name: /Increase/ }));
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    await save();
+    expect(status()).toHaveTextContent(/couldn’t save your system/);
+    setItem.mockRestore();
+
+    // The change is still unsaved: the next edit shows it again.
+    await user.click(within(card('Wyze Cam v4')).getByRole('button', { name: /Increase/ }));
+    expect(status()).toHaveTextContent('You have unsaved changes.');
+  });
+
   it('shows a checkout confirmation with the current bundle and total', async () => {
     const { user } = await renderApp();
-    await user.click(screen.getByRole('button', { name: 'Checkout' }));
+    await user.click(within(review()).getByRole('button', { name: 'Checkout' }));
     const dialog = screen.getByRole('dialog', { name: 'Your order summary' });
     expect(within(dialog).getByText('Wyze Cam Pan v3')).toBeVisible();
     expect(within(dialog).getByText('$69.96')).toBeVisible();
@@ -204,5 +295,28 @@ describe('App', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Back to my system' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the checkout bar total live and opens the same checkout dialog', async () => {
+    const { user } = await renderApp();
+    expect(within(checkoutBar()).getByText('$209.87')).toBeVisible();
+    await user.click(
+      within(card('Wyze Cam Floodlight v2')).getByRole('button', { name: /Increase/ }),
+    );
+    expect(within(checkoutBar()).getByText('$279.85')).toBeVisible();
+    // Not a live region: the stepper already announces the change.
+    expect(within(checkoutBar()).queryByRole('status')).toBeNull();
+
+    await user.click(within(checkoutBar()).getByRole('button', { name: 'Checkout' }));
+    const dialog = screen.getByRole('dialog', { name: 'Your order summary' });
+    expect(within(dialog).getByText('$279.85')).toBeVisible();
+  });
+
+  it('opens checkout from the bar for an empty system', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, items: {}, activeVariant: {} }));
+    const { user } = await renderApp();
+    expect(within(checkoutBar()).getByText('$0.00')).toBeVisible();
+    await user.click(within(checkoutBar()).getByRole('button', { name: 'Checkout' }));
+    expect(screen.getByRole('dialog', { name: 'Your system is empty' })).toBeVisible();
   });
 });

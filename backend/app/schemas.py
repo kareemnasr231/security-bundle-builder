@@ -58,8 +58,6 @@ class ContractModel(BaseModel):
 class Image(ContractModel):
     src: NonEmpty
     alt: str  # empty string marks a decorative image
-    # Presentation metadata: photo scale in the full-width card layout.
-    full_width_scale: Annotated[float, Field(ge=0.5, le=2)] | None = None
 
 
 class Variant(ContractModel):

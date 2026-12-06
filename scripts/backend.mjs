@@ -1,5 +1,6 @@
 // Backend tasks through the project-local virtual environment (backend/.venv).
-// Nothing is installed globally; Python 3.12 is selected explicitly (`py -3.12` on Windows).
+// Nothing is installed globally. Python 3.12 is preferred and 3.13 is accepted (both verified
+// with the pinned requirements); the interpreter is selected explicitly (`py -3.12` on Windows).
 //
 //   node scripts/backend.mjs setup             create backend/.venv and install requirements-dev.txt
 //   node scripts/backend.mjs dev [--port N]    uvicorn with auto-reload (default port 8000)
@@ -34,14 +35,14 @@ function requireVenv() {
   }
 }
 
-/** Finds a Python 3.12 interpreter: $PYTHON, then `py -3.12` (Windows) or python3.12. */
-function findPython312() {
+/** Finds a supported interpreter: $PYTHON, then 3.12, then 3.13 (`py -3.x` on Windows). */
+function findPython() {
   const candidates = process.env.PYTHON
     ? [[process.env.PYTHON]]
     : process.platform === 'win32'
-      ? [['py', '-3.12'], ['python']]
-      : [['python3.12'], ['python3'], ['python']];
-  const check = 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)';
+      ? [['py', '-3.12'], ['py', '-3.13'], ['python']]
+      : [['python3.12'], ['python3.13'], ['python3'], ['python']];
+  const check = 'import sys; sys.exit(0 if sys.version_info[:2] in ((3, 12), (3, 13)) else 1)';
   return candidates.find(
     ([exe, ...args]) => spawnSync(exe, [...args, '-c', check], { stdio: 'ignore' }).status === 0,
   );
@@ -68,9 +69,11 @@ function uvicorn(reload) {
 switch (command) {
   case 'setup': {
     if (!existsSync(venvPython)) {
-      const python = findPython312();
+      const python = findPython();
       if (!python) {
-        console.error('Python 3.12 not found. Install it or set PYTHON to a 3.12 interpreter.');
+        console.error(
+          'Python 3.12 or 3.13 not found. Install one or set PYTHON to a 3.12 or 3.13 interpreter.',
+        );
         process.exit(1);
       }
       const [exe, ...args] = python;

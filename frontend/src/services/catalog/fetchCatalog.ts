@@ -1,12 +1,13 @@
-import { bundledCatalog } from './bundledCatalog';
+import { loadBundledCatalog } from './bundledCatalog';
 import { catalogSchema, type Catalog } from './schema';
 
 /**
- * Catalog loading with the optional API. The UI never sees these details: it receives
- * a validated catalog either way.
+ * Catalog loading with the optional API. Every source is validated with the same Zod schema.
  *   - No API base URL configured: the bundled catalog, without any network request.
- *   - API configured: one request with a short timeout, validated with the same Zod schema;
- *     any failure falls back to the bundled catalog.
+ *   - API configured: one request with a short timeout; any failure falls back to the bundled
+ *     catalog.
+ * The load rejects only when no valid catalog is available (the bundled catalog is needed and
+ * invalid); the app then shows its error state.
  */
 
 const CATALOG_ENDPOINT = '/api/v1/catalog';
@@ -98,13 +99,16 @@ export interface CatalogLoadResult {
 export interface LoadCatalogOptions extends FetchCatalogOptions {
   /** API base URL (`VITE_API_BASE_URL`); empty or undefined means standalone. */
   apiBaseUrl?: string | undefined;
+  /** Source of the bundled catalog (replaceable in tests); throws when invalid. */
+  loadBundled?: () => Catalog;
 }
 
 export async function loadCatalog({
   apiBaseUrl,
+  loadBundled = loadBundledCatalog,
   ...fetchOptions
 }: LoadCatalogOptions = {}): Promise<CatalogLoadResult> {
-  if (!apiBaseUrl?.trim()) return { catalog: bundledCatalog, source: 'bundled' };
+  if (!apiBaseUrl?.trim()) return { catalog: loadBundled(), source: 'bundled' };
   try {
     return { catalog: await fetchCatalog(apiBaseUrl, fetchOptions), source: 'api' };
   } catch (error) {
@@ -112,6 +116,7 @@ export async function loadCatalog({
       error instanceof CatalogFetchError
         ? error
         : new CatalogFetchError('network', 'Catalog request failed', { cause: error });
-    return { catalog: bundledCatalog, source: 'bundled', fallbackError };
+    // Throws (rejecting the load) when the bundled catalog is invalid too.
+    return { catalog: loadBundled(), source: 'bundled', fallbackError };
   }
 }

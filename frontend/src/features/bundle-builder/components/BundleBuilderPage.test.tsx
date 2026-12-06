@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { bundledCatalog } from '@/services/catalog/bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
 import type { BundleActions } from '../actions';
+import { BundleStoreProvider } from '../state/BundleStoreProvider';
 import { BundleBuilderPage } from './BundleBuilderPage';
 
 function renderPage() {
@@ -14,11 +15,12 @@ function renderPage() {
     saveForLater: vi.fn(),
   };
   render(
-    <BundleBuilderPage
+    <BundleStoreProvider
       catalog={bundledCatalog}
-      configuration={bundledCatalog.defaultConfiguration}
-      actions={actions}
-    />,
+      initialConfiguration={bundledCatalog.defaultConfiguration}
+    >
+      <BundleBuilderPage catalog={bundledCatalog} actions={actions} />
+    </BundleStoreProvider>,
   );
   return { actions, user: userEvent.setup() };
 }
@@ -95,8 +97,14 @@ describe('BundleBuilderPage review panel', () => {
       expect.stringContaining('Wyze Cam v4White'),
       expect.stringContaining('Wyze Cam Pan v3White'),
     ]);
-    // The plan line has no quantity controls.
-    expect(within(groupAt(groups, 3)).queryByRole('group')).toBeNull();
+    // The plan line has its own stepper, limited to one.
+    const planStepper = within(groupAt(groups, 3)).getByRole('group', {
+      name: 'Quantity of Cam Unlimited',
+    });
+    expect(within(planStepper).getByRole('button', { name: /Increase/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(within(groupAt(groups, 3)).getByText('$9.99/mo')).toBeVisible();
   });
 

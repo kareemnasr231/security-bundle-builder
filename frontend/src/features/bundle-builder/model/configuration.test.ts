@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bundledCatalog } from '@/services/catalog/bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
 import type { BundleConfiguration } from '@/services/catalog/schema';
 import {
   changeLineQuantity,
+  configurationsEqual,
   sanitizeConfiguration,
   setActiveVariant,
   setLineQuantity,
@@ -92,5 +93,37 @@ describe('sanitizeConfiguration', () => {
     const result = sanitizeConfiguration(catalog, { items: {}, activeVariant: {} });
     expect(result.items).toEqual({});
     expect(result.version).toBe(1);
+  });
+});
+
+describe('configurationsEqual', () => {
+  const cam = catalog.products.find((p) => p.id === 'wyze-cam-v4');
+  const [first, second] = cam?.variants ?? [];
+  if (!cam || !first || !second) throw new Error('fixture: Wyze Cam v4 with two variants');
+
+  it('compares quantities line by line', () => {
+    expect(configurationsEqual(catalog, base, { ...base, items: { ...base.items } })).toBe(true);
+    const key = Object.keys(base.items)[0] ?? '';
+    const more = changeLineQuantity(catalog, base, key, 1);
+    expect(configurationsEqual(catalog, base, more)).toBe(false);
+    expect(configurationsEqual(catalog, base, changeLineQuantity(catalog, more, key, -1))).toBe(
+      true,
+    );
+  });
+
+  it('treats an omitted active variant as the first variant', () => {
+    const omitted: BundleConfiguration = { ...base, activeVariant: {} };
+    expect(
+      configurationsEqual(catalog, omitted, { ...omitted, activeVariant: { [cam.id]: first.id } }),
+    ).toBe(true);
+    expect(
+      configurationsEqual(catalog, omitted, { ...omitted, activeVariant: { [cam.id]: second.id } }),
+    ).toBe(false);
+  });
+
+  it('distinguishes an empty system from the default', () => {
+    const empty: BundleConfiguration = { ...base, items: {}, activeVariant: {} };
+    expect(configurationsEqual(catalog, empty, base)).toBe(false);
+    expect(configurationsEqual(catalog, empty, { ...empty })).toBe(true);
   });
 });

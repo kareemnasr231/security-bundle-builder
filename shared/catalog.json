@@ -42,8 +42,7 @@
       "learnMore": { "label": "Learn More" },
       "image": {
         "src": "/images/products/wyze-cam-v4.png",
-        "alt": "Wyze Cam v4",
-        "fullWidthScale": 0.97
+        "alt": "Wyze Cam v4"
       },
       "variants": [
         {
@@ -73,8 +72,7 @@
       "learnMore": { "label": "Learn More" },
       "image": {
         "src": "/images/products/wyze-cam-pan-v3.png",
-        "alt": "Wyze Cam Pan v3",
-        "fullWidthScale": 0.88
+        "alt": "Wyze Cam Pan v3"
       },
       "variants": [
         {
@@ -99,8 +97,7 @@
       "learnMore": { "label": "Learn More" },
       "image": {
         "src": "/images/products/wyze-cam-floodlight-v2.png",
-        "alt": "Wyze Cam Floodlight v2",
-        "fullWidthScale": 1.04
+        "alt": "Wyze Cam Floodlight v2"
       },
       "variants": [
         {
@@ -125,8 +122,7 @@
       "learnMore": { "label": "Learn More" },
       "image": {
         "src": "/images/products/wyze-duo-cam-doorbell.png",
-        "alt": "Wyze Duo Cam Doorbell",
-        "fullWidthScale": 1.14
+        "alt": "Wyze Duo Cam Doorbell"
       },
       "pricing": { "type": "one-time", "priceCents": 6998 }
     },
@@ -138,8 +134,7 @@
       "learnMore": { "label": "Learn More" },
       "image": {
         "src": "/images/products/wyze-battery-cam-pro.png",
-        "alt": "Wyze Battery Cam Pro",
-        "fullWidthScale": 0.76
+        "alt": "Wyze Battery Cam Pro"
       },
       "variants": [
         {

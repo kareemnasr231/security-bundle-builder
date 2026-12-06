@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bundledCatalog } from '@/services/catalog/bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
 import type { BundleConfiguration, Product } from '@/services/catalog/schema';
 import {
   activeVariantOf,
   buildReviewGroups,
-  cardLineKey,
+  groupLines,
   isProductSelected,
   resolveLine,
+  selectedLineKeys,
   selectedProductCount,
 } from './selection';
 
@@ -32,12 +33,27 @@ describe('resolveLine', () => {
   });
 });
 
-describe('card targeting', () => {
-  it('targets the active variant, falling back to the first variant', () => {
-    expect(cardLineKey(product('wyze-cam-v4'), config)).toBe('wyze-cam-v4:white');
+describe('active variant', () => {
+  it('uses the active variant, falling back to the first variant', () => {
+    expect(activeVariantOf(product('wyze-cam-v4'), config)?.id).toBe('white');
     const noActive: BundleConfiguration = { ...config, activeVariant: {} };
     expect(activeVariantOf(product('wyze-cam-pan-v3'), noActive)?.id).toBe('white');
-    expect(cardLineKey(product('wyze-sense-hub'), config)).toBe('wyze-sense-hub');
+    expect(activeVariantOf(product('wyze-sense-hub'), config)).toBeUndefined();
+  });
+});
+
+describe('selected line keys and grouping', () => {
+  it('lists selected keys in review order and regroups them without quantities', () => {
+    const keys = selectedLineKeys(catalog, config);
+    expect(keys).toEqual(
+      buildReviewGroups(catalog, config).flatMap((group) => group.lines.map((line) => line.key)),
+    );
+    const groups = groupLines(catalog, keys);
+    expect(groups.map((group) => group.category.id)).toEqual(
+      buildReviewGroups(catalog, config).map((group) => group.category.id),
+    );
+    expect(groups.flatMap((group) => group.lines.map((line) => line.key))).toEqual(keys);
+    expect(groupLines(catalog, [])).toEqual([]);
   });
 });
 

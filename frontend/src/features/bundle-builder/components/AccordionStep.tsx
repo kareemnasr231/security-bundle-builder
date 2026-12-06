@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { CaretGlyph } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
+import { prefersReducedMotion } from '@/lib/motion';
 import type { Step } from '@/services/catalog/schema';
 import { StepIcon } from './StepIcon';
 
@@ -20,13 +21,6 @@ export interface AccordionStepProps {
 
 /** Matches the panel's `duration-200` transition. */
 const TRANSITION_MS = 200;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia !== 'function' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 /**
  * One accordion step following the WAI-ARIA accordion pattern: a heading containing a
@@ -105,7 +99,7 @@ export function AccordionStep({
           >
             <span className="flex min-w-0 flex-1 items-center gap-8">
               <StepIcon icon={step.icon} />
-              <span className="text-18 leading-none font-semibold text-ink md:text-22 wide:text-28">
+              <span className="text-18 leading-none font-semibold text-ink md:text-22">
                 {step.title}
               </span>
             </span>

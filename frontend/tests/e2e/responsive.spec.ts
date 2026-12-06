@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Layout per breakpoint, at the Figma reference widths and intermediate sizes:
- *   < 768 mobile · 768–1023 tablet (both stacked) · 1024–1439 two-column · ≥ 1440 full-width.
+ *   < 768 mobile · 768–1023 tablet (both stacked, with a fixed checkout bar) · ≥ 1024 two-column.
  */
 
-type Layout = 'stacked' | 'two-column' | 'full-width';
+type Layout = 'stacked' | 'two-column';
 
 const VIEWPORTS: { width: number; layout: Layout }[] = [
   { width: 320, layout: 'stacked' },
@@ -18,8 +18,9 @@ const VIEWPORTS: { width: number; layout: Layout }[] = [
   { width: 1024, layout: 'two-column' },
   { width: 1280, layout: 'two-column' },
   { width: 1439, layout: 'two-column' },
-  { width: 1440, layout: 'full-width' },
-  { width: 1920, layout: 'full-width' },
+  { width: 1440, layout: 'two-column' },
+  { width: 1920, layout: 'two-column' },
+  { width: 2560, layout: 'two-column' },
 ];
 
 async function boxes(page: Page) {
@@ -45,6 +46,8 @@ async function componentOverflow(page: Page) {
       ...document.querySelectorAll<HTMLElement>('article'),
       ...document.querySelectorAll<HTMLElement>(`${review} li`),
       ...document.querySelectorAll<HTMLElement>(review),
+      // Fixed checkout bar (rendered below 1024px only).
+      ...[...document.querySelectorAll<HTMLElement>('aside')].filter((el) => el.offsetParent),
     ];
     const problems = new Set<string>();
 
@@ -156,13 +159,13 @@ test.describe('responsive layout', () => {
       if (layout === 'stacked') expect(headingBox?.height ?? 0).toBeGreaterThan(1);
       else expect(headingBox?.height ?? 0).toBeLessThanOrEqual(1); // sr-only on desktop
 
+      // The fixed checkout bar exists only in the stacked layouts.
+      const bar = page.getByRole('complementary', { name: 'Order total' });
+      if (layout === 'stacked') await expect(bar).toBeVisible();
+      else await expect(bar).toBeHidden();
+
       const cards = page.getByRole('region', { name: /Step 1 of 4/ }).getByRole('article');
       await expect(cards).toHaveCount(5);
-      if (layout === 'full-width') {
-        // Five cards on one row.
-        const ys = await cards.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
-        expect(new Set(ys.map(Math.round)).size).toBe(1);
-      }
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -192,14 +195,162 @@ test.describe('responsive layout', () => {
     });
   }
 
-  test('test-only preview hook shows the two-column layout at 1440px', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1077 });
+  test('the two-column layout is capped and centred on ultrawide screens', async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 1440 });
     await page.goto('/');
-    await page.evaluate(() => {
-      document.documentElement.dataset.layoutPreview = 'two-column';
-    });
     const { builder, review } = await boxes(page);
-    expect(review.x).toBeGreaterThan(builder.x + builder.width);
+    const left = builder.x;
+    const right = 2560 - (review.x + review.width);
+    expect(review.x + review.width - left).toBeLessThanOrEqual(1196 + 1);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+  });
+
+  /** Every camera variant, sensor and accessory: a review list taller than any viewport. */
+  const LONG_CONFIGURATION = {
+    version: 1,
+    items: {
+      'wyze-cam-v4:white': 1,
+      'wyze-cam-v4:grey': 1,
+      'wyze-cam-v4:black': 1,
+      'wyze-cam-pan-v3:white': 2,
+      'wyze-cam-pan-v3:black': 1,
+      'wyze-cam-floodlight-v2:white': 1,
+      'wyze-cam-floodlight-v2:black': 1,
+      'wyze-duo-cam-doorbell': 1,
+      'wyze-battery-cam-pro:white': 1,
+      'wyze-battery-cam-pro:black': 1,
+      'wyze-sense-motion-sensor': 2,
+      'wyze-sense-hub': 1,
+      'wyze-microsd-256gb': 2,
+      'cam-unlimited': 1,
+    },
+    activeVariant: {},
+  };
+
+  async function openReview(
+    page: Page,
+    viewport: { width: number; height: number },
+    long: boolean,
+  ) {
+    await page.setViewportSize(viewport);
+    if (long) {
+      await page.addInitScript((value) => {
+        localStorage.setItem('bundle-builder:configuration', JSON.stringify(value));
+      }, LONG_CONFIGURATION);
+    }
+    await page.goto('/');
+    // Scroll the page to the end of the builder.
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const review = page.getByRole('region', { name: 'Your security system' });
+    // The list of lines is the element after the panel header.
+    const list = review.locator('header + div');
+    return { review, list };
+  }
+
+  for (const viewport of [
+    { width: 1024, height: 768 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    for (const long of [false, true]) {
+      const size = `${String(viewport.width)}x${String(viewport.height)}`;
+      test(`${size}, ${long ? 'long' : 'default'} review: header, total and actions stay in view; only the list scrolls`, async ({
+        page,
+      }) => {
+        const { review, list } = await openReview(page, viewport, long);
+        expect(await review.evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+        await expect(review.getByRole('heading', { name: 'Your security system' })).toBeInViewport({
+          ratio: 1,
+        });
+        await expect(review.locator('p', { hasText: 'Total due today' })).toBeInViewport({
+          ratio: 1,
+        });
+        await expect(review.getByRole('button', { name: 'Checkout' })).toBeInViewport({ ratio: 1 });
+        await expect(
+          review.getByRole('button', { name: 'Save my system for later' }),
+        ).toBeInViewport({
+          ratio: 1,
+        });
+
+        const metrics = await list.evaluate((el) => ({
+          scrolls: el.scrollHeight > el.clientHeight + 1,
+          overflowY: getComputedStyle(el).overflowY,
+        }));
+        expect(metrics.overflowY).toBe('auto');
+        if (long) expect(metrics.scrolls).toBe(true);
+
+        // Keyboard focus on the last line's stepper scrolls it into view inside the list.
+        const last = list.getByRole('group').last();
+        await last.getByRole('button', { name: /^Decrease/ }).focus();
+        await expect(last).toBeInViewport({ ratio: 1 });
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  test('a desktop viewport too short for the sticky panel falls back to a normal, scrolling panel', async ({
+    page,
+  }) => {
+    const { review, list } = await openReview(page, { width: 1280, height: 600 }, true);
+    expect(await review.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+    expect(
+      await list.evaluate((el) => ({
+        overflowY: getComputedStyle(el).overflowY,
+        clipped: el.scrollHeight > el.clientHeight + 1,
+      })),
+    ).toEqual({ overflowY: 'visible', clipped: false });
+
+    // Every control is reachable by scrolling the page.
+    const save = review.getByRole('button', { name: 'Save my system for later' });
+    await save.focus();
+    await expect(save).toBeInViewport({ ratio: 1 });
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
+
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    test(`${String(width)}px: every review stepper, the plan's included, lines up on the right`, async ({
+      page,
+    }) => {
+      const { review } = await openReview(page, { width, height: 900 }, true);
+      const rights = await review
+        .getByRole('group', { name: /^Quantity of/ })
+        .evaluateAll((groups) => groups.map((g) => Math.round(g.getBoundingClientRect().right)));
+      expect(rights.length).toBeGreaterThan(10);
+      expect(new Set(rights).size).toBe(1);
+    });
+  }
+
+  for (const width of [320, 390, 768, 1023]) {
+    test(`${String(width)}px: the fixed checkout bar never hides content or focused controls`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/');
+      const bar = page.getByRole('complementary', { name: 'Order total' });
+      const barBox = await bar.boundingBox();
+      if (!barBox) throw new Error('checkout bar not rendered');
+      expect(barBox.y + barBox.height).toBeCloseTo(700, 0);
+
+      // At the end of the page, the save link sits fully above the bar.
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      const saveBox = await page
+        .getByRole('button', { name: 'Save my system for later' })
+        .boundingBox();
+      expect((saveBox?.y ?? 0) + (saveBox?.height ?? 0)).toBeLessThanOrEqual(barBox.y);
+
+      // Tabbing to a control near the bottom scrolls it clear of the bar.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      const nextButton = page.getByRole('button', { name: 'Next: Choose your plan' });
+      await nextButton.focus();
+      const nextBox = await nextButton.boundingBox();
+      expect((nextBox?.y ?? 0) + (nextBox?.height ?? 0)).toBeLessThanOrEqual(barBox.y);
+    });
+  }
 });
