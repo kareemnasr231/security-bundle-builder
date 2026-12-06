@@ -15,7 +15,7 @@ here and falls back to its bundled copy if the API fails.
 ## Commands (from the repository root)
 
 ```sh
-npm run setup:api     # create backend/.venv with Python 3.12 and install requirements-dev.txt
+npm run setup:api     # create backend/.venv (Python 3.12 or 3.13) and install requirements-dev.txt
 npm run dev:api       # API on http://127.0.0.1:8000 with auto-reload
 npm run dev:full      # API + Vite dev server, frontend pointed at the API
 npm run test:api      # pytest
@@ -23,8 +23,9 @@ npm run lint:api      # ruff check + ruff format --check
 npm run format:api    # ruff format + ruff check --fix
 ```
 
-`setup:api` uses `py -3.12` on Windows and `python3.12` elsewhere, or the interpreter in
-`$PYTHON`. Nothing is installed outside `backend/.venv`.
+`setup:api` uses `$PYTHON` if set, otherwise Python 3.12 (`py -3.12` / `python3.12`), then 3.13.
+Nothing is installed outside `backend/.venv`. CI runs 3.12; 3.13 was verified locally with the
+same pins (pytest, Ruff, a live server smoke test). Python 3.14+ is not supported yet.
 
 ## Configuration
 
