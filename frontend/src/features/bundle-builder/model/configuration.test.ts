@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bundledCatalog } from '@/services/catalog/bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
 import type { BundleConfiguration } from '@/services/catalog/schema';
 import {
   changeLineQuantity,

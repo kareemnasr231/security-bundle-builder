@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bundledCatalog } from './bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
+import { CatalogValidationError, loadBundledCatalog } from './bundledCatalog';
 import { parseLineKey } from './lineKey';
 
-/**
- * These tests pin the canonical catalog to the evidence extracted from Figma
- * (desktop two-column, desktop full-width and mobile design frames).
- */
+/** Pins the bundled catalog to the products, prices and copy shown in the design. */
 
 const product = (id: string) => {
   const found = bundledCatalog.products.find((p) => p.id === id);
@@ -98,5 +96,11 @@ describe('bundled catalog', () => {
       priceCents: 0,
       compareAtCents: 599,
     });
+  });
+
+  it('rejects invalid catalog data with a validation error instead of returning it', () => {
+    expect(() => loadBundledCatalog({ schemaVersion: 1, products: 'nope' })).toThrow(
+      CatalogValidationError,
+    );
   });
 });

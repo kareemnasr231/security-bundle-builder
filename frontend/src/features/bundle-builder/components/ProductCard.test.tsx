@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { bundledCatalog } from '@/services/catalog/bundledCatalog';
+import { bundledCatalog } from '@/test/catalog';
 import type { Product } from '@/services/catalog/schema';
 import { ProductCard } from './ProductCard';
 
