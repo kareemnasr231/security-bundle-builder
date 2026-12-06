@@ -19,5 +19,11 @@
     "noFallthroughCasesInSwitch": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "playwright.api.config.ts", "tests/e2e"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.api.config.ts",
+    "playwright.visual.config.ts",
+    "tests/e2e"
+  ]
 }

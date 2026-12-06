@@ -13,7 +13,7 @@ const SAVE_MESSAGES: Record<SaveStatus, string> = {
   error: 'We couldn’t save your system. Your browser storage may be full or turned off.',
 };
 
-export const UNSAVED_CHANGES_MESSAGE = 'You have unsaved changes.';
+const UNSAVED_CHANGES_MESSAGE = 'You have unsaved changes.';
 
 export interface ReviewSummaryProps {
   summary: Totals;

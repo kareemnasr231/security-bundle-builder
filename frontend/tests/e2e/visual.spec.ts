@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Captures full-page screenshots of every layout for side-by-side / overlay comparison with
  * the Figma reference frames (two-column desktop at 1440px, mobile at 390px).
- * Output: visual-captures/*.png (gitignored).
+ * Output: visual-captures/*.png (gitignored). Run with `npm run capture:visual`.
  */
 
 interface Capture {
@@ -47,11 +47,6 @@ async function settle(page: Page) {
 }
 
 test.describe('visual captures', () => {
-  // Viewports are set per capture, so run once (in a single project) rather than per project.
-  test.beforeEach(() => {
-    test.skip(test.info().project.name !== 'desktop-1440', 'captured once');
-  });
-
   for (const capture of CAPTURES) {
     test(capture.name, async ({ page }) => {
       await page.setViewportSize({ width: capture.width, height: capture.height });

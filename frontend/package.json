@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "test:e2e": "node scripts/playwright.mjs test",
     "test:e2e:api": "node scripts/playwright.mjs test --config playwright.api.config.ts",
+    "capture:visual": "node scripts/playwright.mjs test --config playwright.visual.config.ts",
     "test:e2e:install": "node scripts/playwright.mjs install chromium"
   },
   "dependencies": {
