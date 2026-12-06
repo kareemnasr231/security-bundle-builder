@@ -105,6 +105,11 @@ npm run setup:api   # once: creates backend/.venv and installs the pinned requir
 npm run dev:full    # API on http://127.0.0.1:8000 plus the Vite dev server pointed at it
 ```
 
+The API allows `http://localhost:5173` and `http://127.0.0.1:5173` by default. If Vite starts
+on another port (for example because 5173 is already in use), add that frontend origin to
+`CORS_ORIGINS` (see [Environment variables](#environment-variables)); otherwise the browser
+blocks the API request and the app falls back to the bundled catalog.
+
 `dev:full` stops both processes when either one exits or when you press Ctrl+C. To run the
 API on its own, use `npm run dev:api`; its OpenAPI documentation is at
 <http://127.0.0.1:8000/docs>. More detail is in [`backend/README.md`](backend/README.md).
@@ -170,8 +175,15 @@ Local run on Windows (Node 22, Python 3.12, Chromium), with no failures:
 
 The skipped end-to-end instances are intentional: viewport-specific specs set their own
 viewport and run in a single browser project instead of all three. The dialog and keyboard
-specs were also run in Firefox and WebKit during QA. Linux results will come from the first CI
-run.
+specs were also run in Firefox and WebKit during QA.
+
+### CI and clean-clone verification
+
+- **GitHub Actions:** all three jobs (frontend, backend and end-to-end) passed on Ubuntu
+  (`ubuntu-latest`) in 2 minutes 29 seconds.
+- **Clean clone on Windows:** a fresh clone from GitHub, set up with only the commands in this
+  README, ran successfully in frontend-only mode, as the API on its own, with `dev:full`, as a
+  production build and with the production preview. All 24 runtime images loaded.
 
 ### Lighthouse
 
@@ -390,7 +402,6 @@ where accessibility required it, these decisions apply:
 - **Mobile interaction** was verified with browser emulation, not on physical devices.
 - **Screen-reader output** was checked through accessibility-tree assertions and axe, not with
   a screen reader on every platform.
-- **Linux** has not yet been verified locally; the first CI run on Ubuntu will confirm it.
 - **Search engines** are asked not to index the site (`robots.txt`), as it is a prototype.
 
 ## Deployment
