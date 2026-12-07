@@ -1,25 +1,22 @@
 # ---------------------------------------------------------------
-# Planning docs — kept local until reviewed for public submission
-# (remove this rule once approved; the rules below still apply)
+# Private material — never commit or publish
 # ---------------------------------------------------------------
+# docs/ holds private local material only: the original assessment documents, planning
+# notes, Figma references and exports, AI prompts and code review reports. It stays private
+# permanently; public documentation lives in documentation/.
 /docs/
-
-# ---------------------------------------------------------------
-# Private / restricted assessment material — never commit
-# ---------------------------------------------------------------
-# Raw design references (Figma exports, screenshots, thumbnails).
-# Only the README explaining what belongs here is tracked.
-/docs/design/references/*
-!/docs/design/references/README.md
+*.fig
 
 # Runtime images in frontend/public/images/ ARE tracked (assessment-supplied assets the
-# app needs). Raw design exports and original design files stay under docs/ (ignored above).
+# app needs).
 
-# Original assessment brief, reviewer notes, anything confidential.
-/docs/private/
-/docs/**/*.pdf
-/docs/**/*.docx
-*.fig
+# ---------------------------------------------------------------
+# AI assistant and MCP local configuration
+# ---------------------------------------------------------------
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
 
 # ---------------------------------------------------------------
 # Environment and secrets
@@ -28,7 +25,6 @@
 .env.*
 !.env.example
 *.local
-.claude/settings.local.json
 
 # ---------------------------------------------------------------
 # Node / frontend

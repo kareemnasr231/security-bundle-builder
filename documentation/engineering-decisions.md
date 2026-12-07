@@ -46,6 +46,13 @@
 
 - **Two-column from 1024 px.** The written brief asks for builder and review side by side; the
   design's separate full-width 1440 px frame is not used.
+- **Steps 2–4 reuse the data-driven product card.** The design shows the plan, sensors and
+  accessory only in the review panel, without an add control. Rendering them with the same
+  card makes every step interactive; no products, prices or copy were invented.
+- **Interpolated layouts.** Sizes the design does not cover (tablet, narrow phones, wide
+  screens) are interpolated from the supplied desktop and mobile frames.
+- **Browser target:** current evergreen browsers, as the layout uses CSS subgrid, container
+  queries and `@starting-style`. End-to-end tests and CI cover Chromium only.
 - **Sticky review with a scrolling list.** Previously the whole panel was one nested scroller
   taller than common laptop viewports, so it scrolled a little and then handed scrolling to
   the page, and Checkout could scroll out of view. Now only the list scrolls and the header
@@ -75,5 +82,5 @@
   Newer versions are not accepted until verified.
 - **Visual captures are separate from the test run** (`npm run capture:visual`); they write
   gitignored screenshots for manual comparison and assert nothing the responsive specs do not.
-- **Not hosted.** Deployment configuration is kept in the repository, but hosting is out of
-  scope by decision.
+- **Not hosted.** The project runs locally; hosting is out of scope by decision, so the
+  repository contains no deployment configuration.

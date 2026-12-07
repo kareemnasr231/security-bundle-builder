@@ -15,6 +15,9 @@ hosted; checkout places no order.
   ($260.79 compare-at, $50.92 savings).
 - **The plan has a review stepper capped at 1**, kept in sync with its card.
 - **"Learn More"** opens a dialog built only from the product's catalog data.
+- **Steps 2–4 reuse the product card** so the plan, sensors and accessory can be added and
+  removed; the design shows those items only in the review panel.
+- **Intermediate layouts** (tablet, narrow phones, wide screens) are interpolated.
 - **The Sense Hub is removable** like any product; no dependency rule is enforced.
 - **Font:** Manrope (OFL) replaces the design's commercial typefaces.
 - **Checkout is a prototype;** saving is manual, to `localStorage` only.
@@ -78,8 +81,10 @@ npm run test:api         # pytest      ·   npm run lint:api   # Ruff
 
 ## Known limitations
 
-- Screen-reader behaviour was checked with accessibility-tree assertions and axe, not with a
-  real screen reader. Mobile was verified by browser emulation, not on physical devices.
+- Targets current evergreen browsers (it uses CSS subgrid, container queries and
+  `@starting-style`). End-to-end tests run in Chromium only, locally and in CI.
+- No real screen-reader or physical-device testing: accessibility was checked with
+  accessibility-tree assertions and axe, and mobile with browser emulation.
 - Colour-chip touch areas are about 70 × 35 px (above the 24 px WCAG AA minimum, below 44 px).
 - Switching steps closes the previous panel without animating it.
 - The API setup accepts Python 3.12 and 3.13 only; newer versions are untested.
