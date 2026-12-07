@@ -130,8 +130,3 @@ pending announcement when one of its own buttons is pressed and announces the ne
 after the value changes, or "removed" when its review line unmounts. Synced steppers that were
 not pressed, initial render, restore and the checkout bar announce nothing. The steppers'
 visible quantity outputs are not live regions.
-
-## Deployment configuration
-
-`vercel.json` and `render.yaml` describe a static frontend and the optional API for hosting.
-The project is intentionally not hosted; these files are kept for reference only.

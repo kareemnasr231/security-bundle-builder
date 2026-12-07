@@ -11,8 +11,6 @@ from collections import Counter
 from typing import Annotated, Literal, Self
 
 from pydantic import (
-    AfterValidator,
-    AnyUrl,
     BaseModel,
     ConfigDict,
     Field,
@@ -29,14 +27,6 @@ Id = Annotated[str, StringConstraints(pattern=ID_PATTERN)]
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Cents = Annotated[int, Field(strict=True, ge=0)]
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
-
-
-def _valid_url(value: str) -> str:
-    AnyUrl(value)
-    return value
-
-
-Url = Annotated[str, AfterValidator(_valid_url)]
 
 
 class ContractModel(BaseModel):
@@ -92,7 +82,6 @@ Pricing = Annotated[OneTimePricing | RecurringPricing, Field(discriminator="type
 
 class LearnMore(ContractModel):
     label: NonEmpty
-    href: Url | None = None
 
 
 class Badge(ContractModel):

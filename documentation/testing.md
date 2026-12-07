@@ -65,6 +65,8 @@ one browser project instead of all three.
 - Screen-reader behaviour is verified with accessibility-tree assertions, live-region content
   and axe. No real screen reader (NVDA, JAWS, VoiceOver, TalkBack) was used.
 - Mobile behaviour is verified with browser emulation, not on physical devices.
+- End-to-end tests run in Chromium only (unit tests use jsdom); other browsers were not
+  re-verified for the final version.
 - Python 3.13 was verified locally only; CI runs Python 3.12.
 
 ## Latest results

@@ -49,7 +49,7 @@ const productSchema = z.strictObject({
   name: nonEmpty,
   categoryId: id,
   description: nonEmpty.optional(),
-  learnMore: z.strictObject({ label: nonEmpty, href: z.url().optional() }).optional(),
+  learnMore: z.strictObject({ label: nonEmpty }).optional(),
   image: imageSchema,
   variants: z.array(variantSchema).min(1).optional(),
   pricing: pricingSchema,

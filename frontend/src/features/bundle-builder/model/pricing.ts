@@ -4,7 +4,8 @@ import { resolveLine } from './selection';
 /**
  * Pure pricing functions. All amounts are integer cents.
  *
- * Total policy (verified against the design):
+ * Totals are derived from catalog prices with the documented policy below, not copied from
+ * the design, whose example totals are inconsistent with its own card prices:
  *   total          = one-time line totals + first period of recurring plans + shipping price
  *   compare-at     = one-time compare-at totals + recurring compare-at (first period)
  *                    + shipping price (shipping's own compare-at is NOT counted)
